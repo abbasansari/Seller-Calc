@@ -1,0 +1,312 @@
+[
+    {
+        "id": "us-licenses",
+        "title": "Business registration & sales tax permit",
+        "description": "Register your business and obtain a sales tax permit in states where you have nexus before collecting tax.",
+        "regions": ["US"],
+        "scenarios": ["store_launch"],
+        "category": "Registration & tax",
+        "severity": "required",
+        "reference": "State Department of Revenue / Secretary of State"
+    },
+    {
+        "id": "us-nexus",
+        "title": "Economic nexus review",
+        "description": "Track sales by state; US states trigger economic nexus at thresholds (commonly $100,000 sales or 200 transactions).",
+        "regions": ["US"],
+        "scenarios": ["store_launch"],
+        "category": "Registration & tax",
+        "severity": "required",
+        "reference": "State economic nexus laws"
+    },
+    {
+        "id": "us-terms",
+        "title": "Terms of Service and refund policy",
+        "description": "Publish clear terms of sale, return/refund policy, and shipping policy on the site.",
+        "regions": ["US"],
+        "scenarios": ["store_launch"],
+        "category": "Legal pages",
+        "severity": "required",
+        "reference": "FTC Act §5"
+    },
+    {
+        "id": "us-privacy-ccpa",
+        "title": "CCPA / CPRA privacy notice",
+        "description": "If you collect California residents' personal information, post a privacy notice and honor opt-out-of-sale requests.",
+        "regions": ["US"],
+        "scenarios": ["store_launch", "gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "CCPA / CPRA (Civil Code §1798.100 et seq.)"
+    },
+    {
+        "id": "us-ftc-reviews",
+        "title": "FTC endorsement & review disclosures",
+        "description": "Disclose material connections for reviews/influencers and do not use fake reviews.",
+        "regions": ["US"],
+        "scenarios": ["store_launch"],
+        "category": "Marketing",
+        "severity": "required",
+        "reference": "FTC Endorsement Guides"
+    },
+    {
+        "id": "us-accessibility",
+        "title": "Website accessibility",
+        "description": "Aim for WCAG 2.1 AA conformance so the site is usable by people with disabilities.",
+        "regions": ["US"],
+        "scenarios": ["store_launch"],
+        "category": "Accessibility",
+        "severity": "recommended",
+        "reference": "WCAG 2.1 AA"
+    },
+    {
+        "id": "uk-companies-house",
+        "title": "Company registration",
+        "description": "Register with Companies House (if a limited company) and display company number and registered office on the site.",
+        "regions": ["UK"],
+        "scenarios": ["store_launch"],
+        "category": "Registration & tax",
+        "severity": "required",
+        "reference": "Companies Act 2006"
+    },
+    {
+        "id": "uk-vat",
+        "title": "VAT registration threshold",
+        "description": "Register for VAT with HMRC once taxable turnover exceeds £90,000 (2024/25 threshold); charge UK VAT on sales.",
+        "regions": ["UK"],
+        "scenarios": ["store_launch"],
+        "category": "Registration & tax",
+        "severity": "required",
+        "reference": "HMRC VAT notice 700"
+    },
+    {
+        "id": "uk-consumer-contracts",
+        "title": "Consumer Contracts (Information, Cancellation and Additional Charges) Regulations",
+        "description": "Provide pre-contract information and a 14-day cancellation/withdrawal period for distance selling.",
+        "regions": ["UK"],
+        "scenarios": ["store_launch"],
+        "category": "Consumer rights",
+        "severity": "required",
+        "reference": "Consumer Contracts Regulations 2013"
+    },
+    {
+        "id": "uk-gdpr",
+        "title": "UK GDPR compliance",
+        "description": "Maintain a lawful basis for processing, publish a privacy notice, and honour data subject rights under UK GDPR.",
+        "regions": ["UK"],
+        "scenarios": ["store_launch", "gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "UK GDPR / Data Protection Act 2018"
+    },
+    {
+        "id": "uk-pecr-cookies",
+        "title": "Cookie consent (PECR)",
+        "description": "Obtain consent before storing non-essential cookies; provide a clear cookie policy.",
+        "regions": ["UK"],
+        "scenarios": ["store_launch", "gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "Privacy and Electronic Communications Regulations (PECR)"
+    },
+    {
+        "id": "uk-vat-display",
+        "title": "VAT-inclusive pricing",
+        "description": "Display prices to UK consumers inclusive of VAT where required by consumer pricing rules.",
+        "regions": ["UK"],
+        "scenarios": ["checkout_tax"],
+        "category": "Checkout & tax",
+        "severity": "required",
+        "reference": "Consumer Rights Act 2015 / Pricing practices"
+    },
+    {
+        "id": "eu-vat-oss",
+        "title": "EU VAT OSS / IOSS registration",
+        "description": "Register for EU VAT OSS (B2C services/distance sales) or IOSS (goods ≤€150) to simplify cross-border EU VAT.",
+        "regions": ["EU"],
+        "scenarios": ["store_launch"],
+        "category": "Registration & tax",
+        "severity": "required",
+        "reference": "EU VAT Directive (OSS/IOSS)"
+    },
+    {
+        "id": "eu-gdpr",
+        "title": "EU GDPR compliance",
+        "description": "Document processing activities (ROPA), establish lawful bases, appoint a representative where required, and honour data subject rights.",
+        "regions": ["EU"],
+        "scenarios": ["store_launch", "gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "EU GDPR (Regulation 2016/679)"
+    },
+    {
+        "id": "eu-consumer-rights",
+        "title": "EU Consumer Rights Directive",
+        "description": "Provide pre-contract information, a 14-day withdrawal period, and a clear refund/returns process.",
+        "regions": ["EU"],
+        "scenarios": ["store_launch"],
+        "category": "Consumer rights",
+        "severity": "required",
+        "reference": "Consumer Rights Directive (2011/83/EU)"
+    },
+    {
+        "id": "eu-omnibus",
+        "title": "Price transparency (Omnibus Directive)",
+        "description": "Show the lowest price of the 30 days before a discount and disclose personalized pricing.",
+        "regions": ["EU"],
+        "scenarios": ["store_launch", "checkout_tax"],
+        "category": "Marketing",
+        "severity": "required",
+        "reference": "Omnibus Directive (EU 2019/2161)"
+    },
+    {
+        "id": "eu-geoblocking",
+        "title": "Geo-blocking regulation",
+        "description": "Do not block or redirect EU customers solely based on nationality or residence without objective justification.",
+        "regions": ["EU"],
+        "scenarios": ["store_launch"],
+        "category": "Consumer rights",
+        "severity": "required",
+        "reference": "Geo-blocking Regulation (2018/302)"
+    },
+    {
+        "id": "eu-eprivacy-cookies",
+        "title": "ePrivacy cookie consent",
+        "description": "Obtain consent for non-essential cookies and tracking under the ePrivacy Directive / national law.",
+        "regions": ["EU"],
+        "scenarios": ["store_launch", "gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "ePrivacy Directive 2002/58/EC"
+    },
+    {
+        "id": "eu-accessibility-act",
+        "title": "European Accessibility Act",
+        "description": "From 28 June 2025, certain e-commerce products/services must meet accessibility requirements.",
+        "regions": ["EU"],
+        "scenarios": ["store_launch"],
+        "category": "Accessibility",
+        "severity": "recommended",
+        "reference": "European Accessibility Act (2019/882)"
+    },
+    {
+        "id": "gdpr-ropa",
+        "title": "Record of processing activities (ROPA)",
+        "description": "Document what personal data you collect, why, where it's stored, and who it's shared with.",
+        "regions": ["UK", "EU"],
+        "scenarios": ["gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "GDPR Article 30"
+    },
+    {
+        "id": "gdpr-lawful-basis",
+        "title": "Lawful basis mapping",
+        "description": "Assign and document a lawful basis (consent, contract, legitimate interest, etc.) for each processing activity.",
+        "regions": ["UK", "EU"],
+        "scenarios": ["gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "GDPR Article 6"
+    },
+    {
+        "id": "gdpr-dsr-process",
+        "title": "Data subject request process",
+        "description": "Have a process to verify and respond to access, erasure, rectification and portability requests within statutory timeframes.",
+        "regions": ["UK", "EU"],
+        "scenarios": ["gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "GDPR Articles 15-22"
+    },
+    {
+        "id": "gdpr-dpa",
+        "title": "Data processing agreements (DPAs)",
+        "description": "Sign DPAs with all processors (hosting, analytics, email, fulfilment) that bind them to GDPR obligations.",
+        "regions": ["UK", "EU"],
+        "scenarios": ["gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "GDPR Article 28"
+    },
+    {
+        "id": "gdpr-international-transfers",
+        "title": "International transfer safeguards",
+        "description": "Use adequacy decisions, Standard Contractual Clauses, or the UK IDTA when sending data outside the UK/EEA.",
+        "regions": ["UK", "EU"],
+        "scenarios": ["gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "GDPR Chapter V / UK IDTA"
+    },
+    {
+        "id": "gdpr-breach-notice",
+        "title": "Breach notification (72 hours)",
+        "description": "Be able to detect, assess and report personal data breaches to the supervisory authority within 72 hours where required.",
+        "regions": ["UK", "EU"],
+        "scenarios": ["gdpr_ready"],
+        "category": "Privacy",
+        "severity": "required",
+        "reference": "GDPR Article 33"
+    },
+    {
+        "id": "gdpr-dpia",
+        "title": "Data Protection Impact Assessment",
+        "description": "Complete a DPIA for high-risk processing (e.g. large-scale profiling or systematic monitoring).",
+        "regions": ["UK", "EU"],
+        "scenarios": ["gdpr_ready"],
+        "category": "Privacy",
+        "severity": "recommended",
+        "reference": "GDPR Article 35"
+    },
+    {
+        "id": "checkout-tax-line",
+        "title": "Separate tax line at checkout",
+        "description": "Show tax as a separate line item before payment so buyers see the total including tax.",
+        "regions": ["US", "UK", "EU"],
+        "scenarios": ["checkout_tax"],
+        "category": "Checkout & tax",
+        "severity": "required",
+        "reference": "Consumer pricing / sales tax rules"
+    },
+    {
+        "id": "checkout-shipping-tax",
+        "title": "Shipping taxability",
+        "description": "Determine whether shipping charges are taxable in each destination state/country and apply accordingly.",
+        "regions": ["US", "UK", "EU"],
+        "scenarios": ["checkout_tax"],
+        "category": "Checkout & tax",
+        "severity": "required",
+        "reference": "State sales tax / EU VAT rules"
+    },
+    {
+        "id": "checkout-invoice",
+        "title": "Tax invoice on request",
+        "description": "Provide a VAT/GST-compliant invoice (with your tax registration number) to business customers on request.",
+        "regions": ["UK", "EU"],
+        "scenarios": ["checkout_tax"],
+        "category": "Checkout & tax",
+        "severity": "required",
+        "reference": "EU VAT Directive / UK VAT notice 700"
+    },
+    {
+        "id": "checkout-digital-vat",
+        "title": "Digital goods VAT place of supply",
+        "description": "For B2C digital services, charge VAT at the customer's country rate via OSS, not your home country rate.",
+        "regions": ["EU"],
+        "scenarios": ["checkout_tax"],
+        "category": "Checkout & tax",
+        "severity": "required",
+        "reference": "EU VAT place of supply rules"
+    },
+    {
+        "id": "us-privacy-optout",
+        "title": "US state privacy opt-out link",
+        "description": "Provide a 'Your Privacy Choices' / 'Do Not Sell or Share My Personal Information' page for US state privacy rights.",
+        "regions": ["US"],
+        "scenarios": ["gdpr_ready"],
+        "category": "Privacy",
+        "severity": "recommended",
+        "reference": "CCPA / CPRA / Virginia CDPA / Colorado CPA"
+    }
+]
