@@ -61,6 +61,50 @@ export const NAV_LINKS = [
   { href: "/about", label: "About" },
 ];
 
+/* Direct contact details — single source of truth for the Contact page. */
+export const CONTACT_EMAIL = "abbasaliabid777@gmail.com";
+export const CONTACT_PHONE = "+923334137679";
+export const CONTACT_EMAIL_HREF = `mailto:${CONTACT_EMAIL}`;
+export const CONTACT_PHONE_HREF = `tel:${CONTACT_PHONE.replace(/[^+\d]/g, "")}`;
+
+/* Mobile slide-over drawer navigation: primary tool links with short
+   titles + helper subtitles, and secondary site links. */
+export interface MobileToolLink {
+  href: string;
+  title: string;
+  subtitle: string;
+  icon: string;
+}
+
+export const MOBILE_TOOL_LINKS: MobileToolLink[] = TOOLS.map((t) => ({
+  href: t.href,
+  title:
+    t.slug === "ecommerce-fee-calculator"
+      ? "Fee & Margin Calculator"
+      : t.slug === "dimensional-weight-calculator"
+        ? "Dimensional Weight Estimator"
+        : t.slug === "utm-builder"
+          ? "UTM Campaign Builder"
+          : "Compliance Checklist",
+  subtitle:
+    t.slug === "ecommerce-fee-calculator"
+      ? "Fees, net profit, margin & ROAS"
+      : t.slug === "dimensional-weight-calculator"
+        ? "Billable weight & shipping cost"
+        : t.slug === "utm-builder"
+          ? "Tagged URLs, validated & exportable"
+          : "Region-specific launch checklists",
+  icon: t.icon,
+}));
+
+/* Secondary links shown below the Tools section in the mobile drawer.
+   `/methodology` redirects to `/editorial-methodology` (see next.config.ts). */
+export const MOBILE_NAV_LINKS = [
+  { href: "/methodology", label: "Methodology" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
+];
+
 export const FOOTER_PRIMARY_LINKS = [
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },

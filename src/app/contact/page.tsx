@@ -1,7 +1,14 @@
 import { type Metadata } from "next";
 import Link from "next/link";
 
-import { SITE_NAME, SITE_URL } from "../../lib/site";
+import {
+  CONTACT_EMAIL,
+  CONTACT_EMAIL_HREF,
+  CONTACT_PHONE,
+  CONTACT_PHONE_HREF,
+  SITE_NAME,
+  SITE_URL,
+} from "../../lib/site";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -33,14 +40,43 @@ export default function ContactPage() {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 md:py-16 space-y-8">
         <section>
-          <h2 className="text-xl font-semibold mb-3" style={{ "color": "var(--foreground)" }}>Email</h2>
-          <p className="text-sm leading-relaxed" style={{ "color": "var(--muted)" }}>
-            {/* PLACEHOLDER: replace with your real contact address before launch. */}
-            Reach us at{" "}
-            <a href="mailto:hello@sellercalc.example.com" className="underline underline-offset-4 hover:underline">
-              hello@sellercalc.example.com
+          <h2 className="text-xl font-semibold mb-3" style={{ "color": "var(--foreground)" }}>Get in touch</h2>
+          <p className="text-sm leading-relaxed mb-4" style={{ "color": "var(--muted)" }}>
+            You can reach us by email or phone for support, bug reports, feature suggestions or
+            partnership inquiries — whichever is easier for you.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <a
+              href={CONTACT_EMAIL_HREF}
+              className="flex items-start gap-3 rounded-xl border border-border bg-white dark:bg-surface p-4 shadow-sm hover:border-primary transition-colors"
+            >
+              <span className="mt-0.5 text-lg leading-none" aria-hidden="true">✉️</span>
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold uppercase tracking-wide" style={{ "color": "var(--muted)" }}>
+                  Email
+                </span>
+                <span className="block text-sm font-medium break-all" style={{ "color": "var(--foreground)" }}>
+                  {CONTACT_EMAIL}
+                </span>
+              </span>
             </a>
-            . We aim to reply within a few business days.
+            <a
+              href={CONTACT_PHONE_HREF}
+              className="flex items-start gap-3 rounded-xl border border-border bg-white dark:bg-surface p-4 shadow-sm hover:border-primary transition-colors"
+            >
+              <span className="mt-0.5 text-lg leading-none" aria-hidden="true">📞</span>
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold uppercase tracking-wide" style={{ "color": "var(--muted)" }}>
+                  Phone
+                </span>
+                <span className="block text-sm font-medium" style={{ "color": "var(--foreground)" }}>
+                  {CONTACT_PHONE}
+                </span>
+              </span>
+            </a>
+          </div>
+          <p className="text-xs mt-3" style={{ "color": "var(--muted)" }}>
+            We aim to reply within a few business days.
           </p>
         </section>
 
