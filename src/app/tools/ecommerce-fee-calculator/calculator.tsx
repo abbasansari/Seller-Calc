@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+
+import { trackEvent } from "@/lib/analytics";
 
 import { DATA_LAST_UPDATED, MARKETPLACE_PRESETS, TAX_PRESETS } from "@/lib/tools/presets";
 import { CURRENCIES, CURRENCY_SYMBOLS, formatCurrency, formatNumber, formatPercent, parseNumber, type Currency } from "@/lib/tools/format";
@@ -205,6 +207,24 @@ export default function EcommerceFeeCalculator() {
   }, [currency]);
 
   const result = useMemo(() => calculateEcommerceFees(form), [form]);
+
+  // Analytics: fire once per mount / first completed calculation.
+  const openTracked = useRef(false);
+  useEffect(() => {
+    if (openTracked.current) return;
+    openTracked.current = true;
+    trackEvent("tool_open", { tool_name: "ecommerce_fee_calculator" });
+  }, []);
+
+  const calcTracked = useRef(false);
+  useEffect(() => {
+    if (calcTracked.current || result.sellingPrice <= 0) return;
+    calcTracked.current = true;
+    trackEvent("calculation_complete", {
+      tool_name: "ecommerce_fee_calculator",
+      currency: form.currency,
+    });
+  }, [result.sellingPrice, form.currency]);
 
   const setCurrency = useCallback(
     (c: Currency) =>

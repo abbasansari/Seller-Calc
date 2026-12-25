@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+
+import { trackEvent } from "@/lib/analytics";
 
 import { DATA_LAST_UPDATED, CARRIER_PRESETS, DEFAULT_CARRIER_ID } from "@/lib/tools/presets";
 import { calculateDimensionalWeight, type DimensionalWeightInput } from "@/lib/tools/dimensional-weight";
@@ -150,6 +152,21 @@ export default function DimensionalWeightCalculator() {
   );
 
   const result = useMemo(() => calculateDimensionalWeight(form), [form]);
+
+  // Analytics: fire once per mount / first completed calculation.
+  const openTracked = useRef(false);
+  useEffect(() => {
+    if (openTracked.current) return;
+    openTracked.current = true;
+    trackEvent("tool_open", { tool_name: "dimensional_weight_calculator" });
+  }, []);
+
+  const calcTracked = useRef(false);
+  useEffect(() => {
+    if (calcTracked.current || result.volume <= 0) return;
+    calcTracked.current = true;
+    trackEvent("calculation_complete", { tool_name: "dimensional_weight_calculator" });
+  }, [result.volume]);
 
   const update = useCallback(
     (field: keyof DimensionalWeightInput, value: number) =>

@@ -124,7 +124,7 @@ export function checklistToMarkdown(
     });
   }
   lines.push("---");
-  lines.push(`Generated with [SellerCalc](https://sellercalc.example.com) · Data last updated ${DATA_LAST_UPDATED}`);
+  lines.push(`Generated with [SellerCalc](https://sellercalc.online) · Data last updated ${DATA_LAST_UPDATED}`);
   return lines.join("\n");
 }
 

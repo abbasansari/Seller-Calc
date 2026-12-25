@@ -2,9 +2,8 @@ export type Currency = "USD" | "GBP" | "EUR";
 
 export const SITE_NAME = "SellerCalc";
 export const SITE_DESCRIPTION =
-  "Free niche operations and generator tools for e-commerce sellers in the US, UK and EU. " +
-  "Fee calculators, shipping estimators, UTM builders and compliance checklists — all processed in your browser.";
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://sellercalc.example.com";
+  "Free e-commerce tools for sellers. Calculate Etsy, Amazon and Shopify fees, estimate dimensional shipping weight, build UTM URLs and check compliance. Private, browser-based tools for US, UK and EU markets.";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://sellercalc.online";
 
 export interface ToolMeta {
   slug: string;

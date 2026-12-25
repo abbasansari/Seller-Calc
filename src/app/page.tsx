@@ -1,6 +1,38 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { DollarSign, Package, Link as LinkIcon, ShieldCheck } from "lucide-react";
-import { TOOLS } from "../lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TOOLS } from "../lib/site";
+
+export const metadata: Metadata = {
+  title: { absolute: "SellerCalc – Free E-commerce Calculators & Seller Tools" },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "SellerCalc – Free E-commerce Calculators & Seller Tools",
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
+};
+
+const HOME_JSONLD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.png` },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+  ],
+};
 
 const TOOL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   "💰": DollarSign,
@@ -141,6 +173,12 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Structured data: Organization + WebSite */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(HOME_JSONLD) }}
+      />
     </div>
   );
 }

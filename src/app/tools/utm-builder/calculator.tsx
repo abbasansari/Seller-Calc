@@ -15,6 +15,7 @@ import {
   type UtmSeparator,
 } from "@/lib/tools/utm-builder";
 import { isFiniteNumber, isRecord, useLocalStorage } from "@/lib/hooks/use-local-storage";
+import { trackEvent } from "@/lib/analytics";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 interface UtmToolState {
@@ -205,6 +206,25 @@ export default function UtmBuilder() {
 
   const result = useMemo(() => buildAndValidateUtm(params), [params]);
 
+  // Analytics: tool_open once; utm_generated debounced per unique valid URL
+  // (never sends the URL or campaign values — tool_name only).
+  const openTracked = useRef(false);
+  useEffect(() => {
+    if (openTracked.current) return;
+    openTracked.current = true;
+    trackEvent("tool_open", { tool_name: "utm_builder" });
+  }, []);
+
+  const lastTrackedUrl = useRef<string | null>(null);
+  useEffect(() => {
+    if (!result.valid || !result.url || result.url === lastTrackedUrl.current) return;
+    const t = setTimeout(() => {
+      lastTrackedUrl.current = result.url;
+      trackEvent("utm_generated", { tool_name: "utm_builder" });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [result.valid, result.url]);
+
   const update = useCallback(
     (field: keyof UtmParams, value: string | boolean) =>
       setState((prev) => ({
@@ -250,11 +270,13 @@ export default function UtmBuilder() {
   const exportCsv = useCallback(() => {
     if (history.length === 0) return;
     download(utmHistoryToCsv(history), "utm-history.csv", "text/csv");
+    trackEvent("csv_export", { tool_name: "utm_builder" });
   }, [history, download]);
 
   const exportJson = useCallback(() => {
     if (history.length === 0) return;
     download(utmHistoryToJson(history), "utm-history.json", "application/json");
+    trackEvent("json_export", { tool_name: "utm_builder" });
   }, [history, download]);
 
   const clearHistory = useCallback(() => {

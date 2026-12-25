@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "../components/site-header";
 import { SiteFooter } from "../components/site-footer";
+import { GoogleAnalytics } from "../components/google-analytics";
 import { SITE_NAME, SITE_DESCRIPTION, SITE_URL } from "../lib/site";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -18,7 +19,7 @@ const ADS_ENABLED = process.env.NEXT_PUBLIC_ADS_ENABLED === "true" && Boolean(AD
 export const metadata: Metadata = {
   title: {
     template: "%s · SellerCalc",
-    default: SITE_NAME,
+    default: "SellerCalc – Free E-commerce Calculators & Seller Tools",
   },
   description: SITE_DESCRIPTION,
   metadataBase: new URL(SITE_URL),
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />
+        <GoogleAnalytics />
         {/* Consent mode placeholder — a CMP should later call
             gtag('consent','update',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'}); */}
         {ADS_ENABLED ? (

@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { trackEvent } from "@/lib/analytics";
 
 import { DATA_LAST_UPDATED } from "@/lib/tools/presets";
 import {
@@ -132,6 +134,21 @@ export default function ComplianceChecklist() {
     const percent = total > 0 ? Math.round((doneCount / total) * 1000) / 10 : 0;
     return { done: doneCount, total, percent };
   }, [doneCount, rules.length, customItems.length]);
+
+  // Analytics: tool_open once; checklist_completed when progress hits 100%.
+  const openTracked = useRef(false);
+  useEffect(() => {
+    if (openTracked.current) return;
+    openTracked.current = true;
+    trackEvent("tool_open", { tool_name: "compliance_checklist" });
+  }, []);
+
+  const completedTracked = useRef(false);
+  useEffect(() => {
+    if (completedTracked.current || progress.total === 0 || progress.percent < 100) return;
+    completedTracked.current = true;
+    trackEvent("checklist_completed", { tool_name: "compliance_checklist" });
+  }, [progress.percent, progress.total]);
 
   const toggle = useCallback((id: string) => {
     setState((prev) => ({
