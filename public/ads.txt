@@ -1,0 +1,10 @@
+# ads.txt — SellerCalc
+# ------------------------------------------------------------------
+# PLACEHOLDER: replace google.com with your real AdSense publisher ID.
+# Find it in your AdSense account under "Account information" →
+# "Publisher ID" (format: ca-pub-XXXXXXXXXXXXXXXX).
+#
+# Format: <ad-system-domain>, <publisher-id>, <relationship>
+# Docs: https://iabtechlab.com/wp-content/uploads/2022/04/Ads.txt-1.1.pdf
+# ------------------------------------------------------------------
+google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

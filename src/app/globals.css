@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+/* Manual (class-based) dark mode so a toggle can control it,
+   while still defaulting to the OS preference via the inline boot script. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #ffffff;
+  --surface: #f8fafc;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --foreground: #0f172a;
+  --muted: #5b6779;
+  --border: #e2e8f0;
+  --border-focus: #cbd5e1;
+  --ring: #4f46e5;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-foreground: #ffffff;
+  --accent: #0d9488;
+  --success: #059669;
+  --warning: #b45309;
+  --danger: #dc2626;
+}
+
+.dark {
+  --background: #0b1120;
+  --surface: #0f172a;
+  --surface-2: #16203a;
+  --surface-3: #1e293b;
+  --foreground: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #1e293b;
+  --border-focus: #3f4a5f;
+  --ring: #818cf8;
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --primary-foreground: #0b1120;
+  --accent: #2dd4bf;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-focus: var(--border-focus);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Elevated surface shadows */
+.shadow-card {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 1px 0 0 rgba(0, 0, 0, 0.02);
+}
+.shadow-card-dark {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.15), 0 1px 0 0 rgba(0, 0, 0, 0.1);
+}
+.shadow-focus {
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
+
+/* Focus-visible enhancement */
+:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+/* Micro-interaction: fade-up entrance */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Staggered entrance for grid children */
+section > :nth-child(1) { animation: fade-up 0.3s ease-out forwards; }
+section > :nth-child(2) { animation: fade-up 0.3s ease-out 0.05s forwards; }
+section > :nth-child(3) { animation: fade-up 0.3s ease-out 0.1s forwards; }
+section > :nth-child(4) { animation: fade-up 0.3s ease-out 0.15s forwards; }
+section > :nth-child(5) { animation: fade-up 0.3s ease-out 0.2s forwards; }
+section > :nth-child(6) { animation: fade-up 0.3s ease-out 0.25s forwards; }
+section > :nth-child(7) { animation: fade-up 0.3s ease-out 0.3s forwards; }
+section > :nth-child(8) { animation: fade-up 0.3s ease-out 0.35s forwards; }
+
+/* Reduce motion override */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes fade-up {
+    from { opacity: 1; transform: none; }
+    to { opacity: 1; transform: none; }
+  }
+  section > :nth-child(n) {
+    animation: none !important;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* AdSense Auto ads                                                    */
+/* Placement is handled automatically by Google (adsbygoogle.js is     */
+/* loaded once in the root layout). No manual slots or reserved space. */
+/* ------------------------------------------------------------------ */

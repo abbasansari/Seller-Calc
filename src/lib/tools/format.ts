@@ -1,0 +1,70 @@
+export type Currency = "USD" | "GBP" | "EUR";
+
+export const CURRENCIES: Currency[] = ["USD", "GBP", "EUR"];
+
+export const CURRENCY_SYMBOLS: Record<Currency, string> = {
+  USD: "$",
+  GBP: "£",
+  EUR: "€",
+};
+
+/** Round half-up to a fixed number of decimal places, avoiding float drift. */
+export function round(value: number, dp = 2): number {
+  if (!Number.isFinite(value)) return 0;
+  const factor = 10 ** dp;
+  return Math.round((value + Number.EPSILON) * factor) / factor;
+}
+
+/** Round up to the nearest increment (e.g. 0.5 for kg, 1 for lb). */
+export function roundUpToIncrement(value: number, increment: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  if (!Number.isFinite(increment) || increment <= 0) return value;
+  // Guard against float error: use a small epsilon nudge before ceil.
+  return Math.ceil((value - 1e-9) / increment) * increment;
+}
+
+/** Parse a user-entered value into a finite number (defaults to 0). */
+export function parseNumber(value: string | number | null | undefined): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (value == null) return 0;
+  const cleaned = String(value).replace(/[^0-9.\-]/g, "");
+  const parsed = Number.parseFloat(cleaned);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/** Coerce negatives and non-finite numbers to 0. */
+export function clampNonNegative(value: number): number {
+  if (!Number.isFinite(value) || value < 0) return 0;
+  return value;
+}
+
+export function formatCurrency(
+  value: number,
+  currency: Currency,
+  dp = 2,
+): string {
+  if (!Number.isFinite(value)) return "—";
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: dp,
+      maximumFractionDigits: dp,
+    }).format(value);
+  } catch {
+    return `${CURRENCY_SYMBOLS[currency]}${value.toFixed(dp)}`;
+  }
+}
+
+export function formatPercent(value: number | null | undefined, dp = 2): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return `${value.toFixed(dp)}%`;
+}
+
+export function formatNumber(value: number, dp = 2): string {
+  if (!Number.isFinite(value)) return "—";
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: dp,
+    maximumFractionDigits: dp,
+  });
+}
