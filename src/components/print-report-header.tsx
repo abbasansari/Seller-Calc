@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const TIMESTAMP_FORMAT = new Intl.DateTimeFormat("en-US", {
   month: "numeric",
@@ -13,14 +13,18 @@ const TIMESTAMP_FORMAT = new Intl.DateTimeFormat("en-US", {
 
 /**
  * Minimal report masthead shown only in print/PDF output
- * (`.print-only` is display:none on screen, block in @media print).
- * Renders the SellerCalc logo plus the generation date & time.
+ * (`hidden print:flex`). Renders the SellerCalc logo plus the generation
+ * date & time, stamped when the print dialog opens (beforeprint) so it
+ * reflects the actual export moment rather than page-load time.
  */
 export function PrintReportHeader() {
-  // Lazy init captures the time the report view was generated. The server
-  // prerender produces a different value, so the text node opts out of
-  // hydration warnings.
-  const [generatedAt] = useState(() => TIMESTAMP_FORMAT.format(new Date()));
+  const [generatedAt, setGeneratedAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    const stamp = () => setGeneratedAt(TIMESTAMP_FORMAT.format(new Date()));
+    window.addEventListener("beforeprint", stamp);
+    return () => window.removeEventListener("beforeprint", stamp);
+  }, []);
 
   return (
     <div className="mb-6 hidden print:flex items-center justify-between gap-4 border-b border-neutral-300 pb-4">
@@ -31,8 +35,8 @@ export function PrintReportHeader() {
         height={45}
         className="h-7 w-auto"
       />
-      <span className="text-xs text-neutral-600" suppressHydrationWarning>
-        Generated {generatedAt}
+      <span className="text-xs text-neutral-600">
+        {generatedAt ? `Generated ${generatedAt}` : ""}
       </span>
     </div>
   );
