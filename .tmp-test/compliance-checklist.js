@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.isCustomChecklistItem = isCustomChecklistItem;
 exports.allRules = allRules;
 exports.filterRules = filterRules;
 exports.filterRulesById = filterRulesById;
@@ -11,8 +12,18 @@ exports.computeProgress = computeProgress;
 exports.ruleCountsBySeverity = ruleCountsBySeverity;
 exports.checklistToMarkdown = checklistToMarkdown;
 exports.printFriendlyStyles = printFriendlyStyles;
-exports.DATA_LAST_UPDATED = DATA_LAST_UPDATED;
+function isCustomChecklistItem(value) {
+    if (typeof value !== "object" || value === null || Array.isArray(value))
+        return false;
+    const v = value;
+    return (typeof v.id === "string" &&
+        v.id.length > 0 &&
+        typeof v.title === "string" &&
+        v.title.trim().length > 0 &&
+        typeof v.done === "boolean");
+}
 const compliance_rules_json_1 = __importDefault(require("./compliance-rules.json"));
+const presets_1 = require("./presets");
 const RULES = compliance_rules_json_1.default;
 function allRules() {
     return RULES;
@@ -44,21 +55,23 @@ function ruleCountsBySeverity(rules) {
         recommended: rules.filter((r) => r.severity === "recommended").length,
     };
 }
-function checklistToMarkdown(region, scenario, rules, checkedIds) {
+function checklistToMarkdown(region, scenario, rules, checkedIds, customItems = []) {
     const checked = new Set(checkedIds);
     const { required, recommended } = ruleCountsBySeverity(rules);
+    const customDone = customItems.filter((c) => c.done).length;
     const date = new Date().toISOString().slice(0, 10);
     const lines = [];
     lines.push(`# Compliance Checklist — ${region} · ${scenarioLabel(scenario)}`);
     lines.push(`Generated ${date}`);
-    lines.push(`Source: SellerCalc · ${DATA_LAST_UPDATED}`);
+    lines.push(`Source: SellerCalc · ${presets_1.DATA_LAST_UPDATED}`);
     lines.push("");
     lines.push("## ⚖️ Disclaimer");
     lines.push("Informational checklist only, not legal advice. Consult a qualified attorney before acting.");
     lines.push("");
     lines.push("## Summary");
     lines.push(`- Rules: ${rules.length} (${required} required, ${recommended} recommended)`);
-    lines.push(`- Completed: ${checked.size} of ${rules.length}`);
+    lines.push(`- Custom items: ${customItems.length} (${customDone} done)`);
+    lines.push(`- Completed: ${checked.size + customDone} of ${rules.length + customItems.length}`);
     lines.push("");
     const groups = groupByCategory(rules);
     Object.entries(groups).forEach(([category, items]) => {
@@ -72,8 +85,17 @@ function checklistToMarkdown(region, scenario, rules, checkedIds) {
             lines.push("");
         });
     });
+    if (customItems.length > 0) {
+        lines.push("## Custom action items");
+        customItems.forEach((c) => {
+            lines.push(`- ${c.done ? "[x]" : "[ ]"} ${c.title}`);
+            if (c.description)
+                lines.push(`  - ${c.description}`);
+            lines.push("");
+        });
+    }
     lines.push("---");
-    lines.push(`Generated with [SellerCalc](https://sellercalc.example.com) · Data last updated ${DATA_LAST_UPDATED}`);
+    lines.push(`Generated with [SellerCalc](https://sellercalc.example.com) · Data last updated ${presets_1.DATA_LAST_UPDATED}`);
     return lines.join("\n");
 }
 function printFriendlyStyles() {
@@ -84,9 +106,6 @@ function printFriendlyStyles() {
   .print-break { break-inside: avoid; }
 }
 `;
-}
-function DATA_LAST_UPDATED() {
-    return "2026-12-23";
 }
 function scenarioLabel(s) {
     const map = {

@@ -57,7 +57,7 @@ function formatCurrency(value, currency, dp = 2) {
             maximumFractionDigits: dp,
         }).format(value);
     }
-    catch {
+    catch (_a) {
         return `${exports.CURRENCY_SYMBOLS[currency]}${value.toFixed(dp)}`;
     }
 }

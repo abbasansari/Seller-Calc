@@ -1,33 +1,43 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { DATA_LAST_UPDATED } from "@/lib/tools/presets";
 import {
   buildAndValidateUtm,
+  LEGACY_UTM_HISTORY_KEY,
   utmHistoryToCsv,
   utmHistoryToJson,
+  UTM_CHANNEL_PRESETS,
   UTM_STORAGE_KEY,
   type UtmHistoryItem,
   type UtmParams,
   type UtmSeparator,
 } from "@/lib/tools/utm-builder";
-import { isRecord, useLocalStorage } from "@/lib/hooks/use-local-storage";
+import { isFiniteNumber, isRecord, useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-const STORAGE_KEY = "sellercalc:utm:v1";
+interface UtmToolState {
+  params: UtmParams;
+  history: UtmHistoryItem[];
+}
 
-const DEFAULT_PARAMS: UtmParams = {
-  baseUrl: "https://yourstore.com/products/mug",
-  source: "",
-  medium: "",
-  campaign: "",
-  term: "",
-  content: "",
-  separator: "-",
+const DEFAULT_STATE: UtmToolState = {
+  params: {
+    baseUrl: "https://yourstore.com/products/mug",
+    source: "",
+    medium: "",
+    campaign: "",
+    term: "",
+    content: "",
+    separator: "-",
+    forceLowercase: true,
+  },
+  history: [],
 };
 
 const UTM_STRING_FIELDS = ["baseUrl", "source", "medium", "campaign", "term", "content"] as const;
+const UTM_BOOL_FIELDS = ["forceLowercase"] as const;
 
 function mergeUtmParams(stored: unknown, d: UtmParams): UtmParams {
   if (!isRecord(stored)) return d;
@@ -39,7 +49,49 @@ function mergeUtmParams(stored: unknown, d: UtmParams): UtmParams {
   if (stored.separator === "-" || stored.separator === "_") {
     merged.separator = stored.separator;
   }
+  for (const field of UTM_BOOL_FIELDS) {
+    const v = stored[field];
+    if (typeof v === "boolean") merged[field] = v;
+  }
   return merged;
+}
+
+function mergeHistoryItem(item: unknown): UtmHistoryItem | null {
+  if (!isRecord(item)) return null;
+  if (
+    typeof item.id !== "string" ||
+    typeof item.label !== "string" ||
+    typeof item.url !== "string" ||
+    !isFiniteNumber(item.createdAt)
+  ) {
+    return null;
+  }
+  return {
+    id: item.id,
+    label: item.label,
+    url: item.url,
+    createdAt: item.createdAt,
+  };
+}
+
+/**
+ * Schema merge for `sellercalc:utm:v1`. Accepts both the current
+ * `{ params, history }` envelope and the legacy flat params payload.
+ */
+function mergeUtmToolState(stored: unknown, d: UtmToolState): UtmToolState {
+  if (!isRecord(stored)) return d;
+
+  const paramsSource = isRecord(stored.params) ? stored.params : stored;
+  const params = mergeUtmParams(paramsSource, d.params);
+
+  const history = Array.isArray(stored.history)
+    ? stored.history
+        .map(mergeHistoryItem)
+        .filter((x): x is UtmHistoryItem => x != null)
+        .slice(0, 50)
+    : d.history;
+
+  return { params, history };
 }
 
 const UTM_FIELDS = [
@@ -109,39 +161,57 @@ const EXAMPLES: Array<{ name: string; note: string; input: UtmParams }> = [
 ];
 
 export default function UtmBuilder() {
-  const { value: params, setValue: setParams, reset } = useLocalStorage<UtmParams>(
-    STORAGE_KEY,
-    DEFAULT_PARAMS,
-    mergeUtmParams,
+  const { value: state, setValue: setState, reset } = useLocalStorage<UtmToolState>(
+    UTM_STORAGE_KEY,
+    DEFAULT_STATE,
+    mergeUtmToolState,
   );
+  const { params, history } = state;
   const [label, setLabel] = useState("");
-  const [history, setHistory] = useState<UtmHistoryItem[]>(() => {
-    // Lazy init reads localStorage on the client only (server renders empty).
-    if (typeof window === "undefined") return [];
-    try {
-      const raw = window.localStorage.getItem(UTM_STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as UtmHistoryItem[]) : [];
-    } catch {
-      return [];
-    }
-  });
   const [copied, setCopied] = useState(false);
+  const migratedRef = useRef(false);
 
-  const persistHistory = useCallback((items: UtmHistoryItem[]) => {
-    setHistory(items);
+  // One-time migration: pull history out of the legacy
+  // `sellercalc_utm_history` key into the combined v1 state.
+  useEffect(() => {
+    if (migratedRef.current || typeof window === "undefined") return;
+    migratedRef.current = true;
     try {
-      window.localStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(items));
+      const raw = window.localStorage.getItem(LEGACY_UTM_HISTORY_KEY);
+      if (!raw) return;
+      const legacy: unknown = JSON.parse(raw);
+      if (!Array.isArray(legacy) || legacy.length === 0) return;
+      const items = legacy
+        .map(mergeHistoryItem)
+        .filter((x): x is UtmHistoryItem => x != null)
+        .slice(0, 50);
+      if (items.length === 0) return;
+      setState((prev) => ({
+        ...prev,
+        history: prev.history.length > 0 ? prev.history : items,
+      }));
+      window.localStorage.removeItem(LEGACY_UTM_HISTORY_KEY);
     } catch {
-      // Ignore storage errors
+      // Ignore malformed legacy data
     }
-  }, []);
+  }, [setState]);
+
+  const persistHistory = useCallback(
+    (items: UtmHistoryItem[]) => {
+      setState((prev) => ({ ...prev, history: items.slice(0, 50) }));
+    },
+    [setState],
+  );
 
   const result = useMemo(() => buildAndValidateUtm(params), [params]);
 
   const update = useCallback(
-    (field: keyof UtmParams, value: string) =>
-      setParams((prev) => ({ ...prev, [field]: value })),
-    [setParams],
+    (field: keyof UtmParams, value: string | boolean) =>
+      setState((prev) => ({
+        ...prev,
+        params: { ...prev.params, [field]: value },
+      })),
+    [setState],
   );
 
   const copyUrl = useCallback(async () => {
@@ -224,6 +294,33 @@ export default function UtmBuilder() {
               <h2 className="text-lg font-semibold mb-5" style={{ "color": "var(--foreground)" }}>
                 Campaign parameters
               </h2>
+              <div className="mb-5">
+                <p className="text-sm font-medium mb-2" style={{ "color": "var(--foreground)" }}>
+                  Channel presets
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {UTM_CHANNEL_PRESETS.map((ch) => (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() =>
+                        setState((prev) => ({
+                          ...prev,
+                          params: { ...prev.params, source: ch.source, medium: ch.medium },
+                        }))
+                      }
+                      className="rounded-full border border-border px-3 py-1 text-xs font-medium hover:border-primary hover:text-primary transition-colors"
+                      style={{ "color": "var(--foreground)" }}
+                      title={`${ch.source} / ${ch.medium}`}
+                    >
+                      {ch.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-[--muted]" style={{ "color": "var(--muted)" }}>
+                  Auto-fills utm_source and utm_medium — campaign stays yours to name.
+                </p>
+              </div>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-1" style={{ "color": "var(--foreground)" }}>
@@ -276,6 +373,24 @@ export default function UtmBuilder() {
                     ))}
                   </div>
                 </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="utm-force-lowercase"
+                    type="checkbox"
+                    checked={params.forceLowercase !== false}
+                    onChange={(e) => update("forceLowercase", e.target.checked)}
+                    className="rounded border-border bg-[--background] text-primary focus:ring-primary"
+                    style={{ accentColor: "var(--primary)" }}
+                  />
+                  <label htmlFor="utm-force-lowercase" className="text-sm font-medium cursor-pointer" style={{ "color": "var(--foreground)" }}>
+                    Force lowercase (GA4)
+                  </label>
+                </div>
+                <p className="text-xs text-[--muted] -mt-2" style={{ "color": "var(--muted)" }}>
+                  {params.forceLowercase !== false
+                    ? "Values are lowercased so GA4 doesn't split campaigns by case."
+                    : "Case is preserved as typed — GA4 treats 'Spring' and 'spring' as different values."}
+                </p>
                 <div className="pt-1 flex justify-end">
                   <button
                     onClick={reset}
@@ -312,6 +427,14 @@ export default function UtmBuilder() {
               >
                 {copied ? "Copied!" : "Copy URL"}
               </button>
+              {copied && (
+                <button
+                  onClick={() => setCopied(false)}
+                  className="mt-2 w-full text-center text-xs text-[--muted] hover:text-primary underline-offset-2 hover:underline transition-colors"
+                >
+                  Clear copied confirmation
+                </button>
+              )}
               <div className="mt-4 space-y-2">
                 <input
                   type="text"

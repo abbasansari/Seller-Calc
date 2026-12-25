@@ -8,6 +8,11 @@ export interface UtmParams {
   term?: string;
   content?: string;
   separator?: UtmSeparator;
+  /**
+   * When true (default), parameter values are lowercased for GA4-friendly
+   * consistency. When false, case is preserved as typed.
+   */
+  forceLowercase?: boolean;
 }
 
 export interface UtmValidationIssue {
@@ -25,16 +30,19 @@ export interface UtmBuildResult {
 
 const REQUIRED_UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
 
-/** Lowercase, trim, collapse whitespace into a separator, strip unsafe chars. */
+/**
+ * Lowercase (unless `preserveCase`), trim, collapse whitespace into a
+ * separator, strip unsafe chars.
+ */
 export function normalizeUtmValue(
   value: string,
   separator: UtmSeparator = "-",
+  preserveCase = false,
 ): string {
-  return value
-    .trim()
-    .toLowerCase()
+  const lowered = preserveCase ? value.trim() : value.trim().toLowerCase();
+  return lowered
     .replace(/\s+/g, separator)
-    .replace(/[^a-z0-9\-_.]/g, "");
+    .replace(preserveCase ? /[^a-zA-Z0-9\-_.]/g : /[^a-z0-9\-_.]/g, "");
 }
 
 function detectRawIssues(raw: string): { hasUpper: boolean; hasSpace: boolean } {
@@ -52,6 +60,7 @@ export function buildAndValidateUtm(input: UtmParams): UtmBuildResult {
     term = "",
     content = "",
     separator = "-",
+    forceLowercase = true,
   } = input;
 
   const issues: UtmValidationIssue[] = [];
@@ -88,11 +97,17 @@ export function buildAndValidateUtm(input: UtmParams): UtmBuildResult {
         level: "error",
         message: `${key.replace("utm_", "").replace(/_/g, " ").toUpperCase()} is required.`,
       });
-    } else if (hasUpper) {
+    } else if (hasUpper && forceLowercase) {
       issues.push({
         field: key,
         level: "warning",
         message: `${key} contains uppercase letters; it will be lowercased.`,
+      });
+    } else if (hasUpper) {
+      issues.push({
+        field: key,
+        level: "warning",
+        message: `${key} contains uppercase letters; case is preserved (GA4 is case-sensitive).`,
       });
     } else if (hasSpace) {
       issues.push({
@@ -109,16 +124,20 @@ export function buildAndValidateUtm(input: UtmParams): UtmBuildResult {
     }
   });
 
-  // --- Build the URL ---
+  // --- Build the URL (only when validation produced no errors) ---
   let url: string | null = null;
   const searchParams: Record<string, string> = {};
+  const hasErrors = issues.some((i) => i.level === "error");
 
-  if (parsed) {
+  if (parsed && !hasErrors) {
     const destination = new URL(parsed.href);
+    // Drop the copied query string — preserved params are re-appended below
+    // so they are not duplicated.
+    destination.search = "";
     const utmEntries: Array<[string, string]> = [];
 
     Object.entries(values).forEach(([key, raw]) => {
-      const normalized = normalizeUtmValue(raw, separator);
+      const normalized = normalizeUtmValue(raw, separator, !forceLowercase);
       if (!normalized) return;
       const utmKey = `utm_${key}`;
       utmEntries.push([utmKey, normalized]);
@@ -157,7 +176,30 @@ export interface UtmHistoryItem {
   createdAt: number;
 }
 
-export const UTM_STORAGE_KEY = "sellercalc_utm_history";
+/** localStorage key holding the combined { params, history } tool state. */
+export const UTM_STORAGE_KEY = "sellercalc:utm:v1";
+
+/** Legacy history-only key, migrated into UTM_STORAGE_KEY on first load. */
+export const LEGACY_UTM_HISTORY_KEY = "sellercalc_utm_history";
+
+/** Quick-fill channel presets for utm_source / utm_medium. */
+export interface UtmChannelPreset {
+  id: string;
+  name: string;
+  source: string;
+  medium: string;
+}
+
+export const UTM_CHANNEL_PRESETS: UtmChannelPreset[] = [
+  { id: "instagram", name: "Instagram", source: "instagram", medium: "social" },
+  { id: "facebook", name: "Facebook", source: "facebook", medium: "social" },
+  { id: "tiktok", name: "TikTok", source: "tiktok", medium: "social" },
+  { id: "linkedin", name: "LinkedIn", source: "linkedin", medium: "social" },
+  { id: "pinterest", name: "Pinterest", source: "pinterest", medium: "social" },
+  { id: "youtube", name: "YouTube", source: "youtube", medium: "video" },
+  { id: "email", name: "Email / newsletter", source: "newsletter", medium: "email" },
+  { id: "google-ads", name: "Google Ads", source: "google", medium: "cpc" },
+];
 
 export function utmHistoryToCsv(items: UtmHistoryItem[]): string {
   const lines = ["Label,URL,Created At"];

@@ -1,4 +1,5 @@
 import type { Currency } from "./format";
+import type { ReferralTier } from "./ecommerce-fees";
 
 /**
  * Central, editable data source for all tool defaults.
@@ -23,6 +24,11 @@ export interface MarketplaceFeePreset {
   paymentPercent: number;
   /** Fixed per-transaction fee, per currency. */
   fixedFee: Record<Currency, number>;
+  /**
+   * Optional price-bracketed referral rules. When present they override the
+   * flat `referralPercent` in the calculator; brackets are editable defaults.
+   */
+  referralTiers?: ReferralTier[];
   notes: string;
 }
 
@@ -54,8 +60,13 @@ export const MARKETPLACE_PRESETS: MarketplaceFeePreset[] = [
     referralPercent: 15,
     paymentPercent: 0,
     fixedFee: { USD: 0, GBP: 0, EUR: 0 },
+    referralTiers: [
+      { id: "amazon-fbm-t1", upTo: 25, percent: 15 },
+      { id: "amazon-fbm-t2", upTo: 100, percent: 12 },
+      { id: "amazon-fbm-t3", percent: 8 },
+    ],
     notes:
-      "Fulfilled by Merchant: ≈15% referral fee (varies by category). You ship, so add shipping and packaging cost separately.",
+      "Fulfilled by Merchant: referral fee varies by price band (≈15% / 12% / 8% brackets shown — editable). You ship, so add shipping and packaging cost separately.",
   },
   {
     id: "amazon-fba",
@@ -64,8 +75,13 @@ export const MARKETPLACE_PRESETS: MarketplaceFeePreset[] = [
     referralPercent: 15,
     paymentPercent: 0,
     fixedFee: { USD: 3.5, GBP: 2.75, EUR: 3.25 },
+    referralTiers: [
+      { id: "amazon-fba-t1", upTo: 35, percent: 15 },
+      { id: "amazon-fba-t2", upTo: 150, percent: 12 },
+      { id: "amazon-fba-t3", percent: 8 },
+    ],
     notes:
-      "Fulfilled by Amazon: ≈15% referral fee + a fulfilment fee. The fulfilment fee is approximated here as a flat fixed fee; real fees scale with size/weight.",
+      "Fulfilled by Amazon: bracketed referral fee (editable) + a fulfilment fee. The fulfilment fee is approximated here as a flat fixed fee; real fees scale with size/weight.",
   },
 ];
 
@@ -159,6 +175,15 @@ export const CARRIER_PRESETS: CarrierPreset[] = [
     divisor: 6000,
     increment: 0.5,
     notes: "Air-freight style 6000 divisor (cm³ ÷ 6000 = kg).",
+  },
+  {
+    id: "custom",
+    name: "Custom (enter your own)",
+    unitSystem: "imperial",
+    divisor: 139,
+    increment: 1,
+    notes:
+      "Enter any volumetric divisor and billing increment below to match your carrier's rate card — you are not locked to a preset.",
   },
 ];
 

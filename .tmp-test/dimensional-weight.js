@@ -16,6 +16,8 @@ function calculateDimensionalWeight(input) {
     const billableWeight = (0, format_1.roundUpToIncrement)(rawMax, increment);
     const roundingDelta = (0, format_1.round)(billableWeight - rawMax, 3);
     const limitingFactor = dimensionalWeight > actualWeight ? "dimensional" : "actual";
+    const ratePerUnit = Math.max(0, Number(input.ratePerUnit) || 0);
+    const estimatedShippingCost = ratePerUnit > 0 ? (0, format_1.round)(billableWeight * ratePerUnit) : null;
     return {
         volume: (0, format_1.round)(volume, 1),
         dimensionalWeight: (0, format_1.round)(dimensionalWeight, 3),
@@ -23,6 +25,7 @@ function calculateDimensionalWeight(input) {
         billableWeight: (0, format_1.round)(billableWeight, increment < 1 ? 1 : 0),
         roundingDelta,
         limitingFactor,
+        estimatedShippingCost,
     };
 }
 function unitLabel(unitSystem, kind) {

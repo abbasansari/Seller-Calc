@@ -18,6 +18,26 @@ export interface ChecklistConfig {
   checkedIds: string[];
 }
 
+/** Seller-defined action item, persisted in localStorage. */
+export interface CustomChecklistItem {
+  id: string;
+  title: string;
+  description?: string;
+  done: boolean;
+}
+
+export function isCustomChecklistItem(value: unknown): value is CustomChecklistItem {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === "string" &&
+    v.id.length > 0 &&
+    typeof v.title === "string" &&
+    v.title.trim().length > 0 &&
+    typeof v.done === "boolean"
+  );
+}
+
 import rawRules from "./compliance-rules.json";
 import { DATA_LAST_UPDATED } from "./presets";
 
@@ -65,9 +85,11 @@ export function checklistToMarkdown(
   scenario: Scenario,
   rules: ComplianceRule[],
   checkedIds: string[],
+  customItems: CustomChecklistItem[] = [],
 ): string {
   const checked = new Set(checkedIds);
   const { required, recommended } = ruleCountsBySeverity(rules);
+  const customDone = customItems.filter((c) => c.done).length;
   const date = new Date().toISOString().slice(0, 10);
   const lines: string[] = [];
   lines.push(`# Compliance Checklist — ${region} · ${scenarioLabel(scenario)}`);
@@ -79,7 +101,8 @@ export function checklistToMarkdown(
   lines.push("");
   lines.push("## Summary");
   lines.push(`- Rules: ${rules.length} (${required} required, ${recommended} recommended)`);
-  lines.push(`- Completed: ${checked.size} of ${rules.length}`);
+  lines.push(`- Custom items: ${customItems.length} (${customDone} done)`);
+  lines.push(`- Completed: ${checked.size + customDone} of ${rules.length + customItems.length}`);
   lines.push("");
   const groups = groupByCategory(rules);
   Object.entries(groups).forEach(([category, items]) => {
@@ -92,6 +115,14 @@ export function checklistToMarkdown(
       lines.push("");
     });
   });
+  if (customItems.length > 0) {
+    lines.push("## Custom action items");
+    customItems.forEach((c) => {
+      lines.push(`- ${c.done ? "[x]" : "[ ]"} ${c.title}`);
+      if (c.description) lines.push(`  - ${c.description}`);
+      lines.push("");
+    });
+  }
   lines.push("---");
   lines.push(`Generated with [SellerCalc](https://sellercalc.example.com) · Data last updated ${DATA_LAST_UPDATED}`);
   return lines.join("\n");

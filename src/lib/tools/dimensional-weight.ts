@@ -17,6 +17,8 @@ export interface DimensionalWeightInput {
   actualWeight: number; // pounds or kilograms
   divisor: number;
   increment: number;
+  /** Optional carrier rate per billable weight unit, for a cost estimate. */
+  ratePerUnit?: number;
 }
 
 export interface DimensionalWeightResult {
@@ -26,6 +28,8 @@ export interface DimensionalWeightResult {
   billableWeight: number; // max(actual, dim), rounded UP to increment
   roundingDelta: number; // billable - max(actual, dim)
   limitingFactor: "actual" | "dimensional";
+  /** billableWeight × ratePerUnit; `null` when no rate is supplied. */
+  estimatedShippingCost: number | null;
 }
 
 export function calculateDimensionalWeight(
@@ -47,6 +51,10 @@ export function calculateDimensionalWeight(
 
   const limitingFactor = dimensionalWeight > actualWeight ? "dimensional" : "actual";
 
+  const ratePerUnit = Math.max(0, Number(input.ratePerUnit) || 0);
+  const estimatedShippingCost =
+    ratePerUnit > 0 ? round(billableWeight * ratePerUnit) : null;
+
   return {
     volume: round(volume, 1),
     dimensionalWeight: round(dimensionalWeight, 3),
@@ -54,6 +62,7 @@ export function calculateDimensionalWeight(
     billableWeight: round(billableWeight, increment < 1 ? 1 : 0),
     roundingDelta,
     limitingFactor,
+    estimatedShippingCost,
   };
 }
 

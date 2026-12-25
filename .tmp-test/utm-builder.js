@@ -1,25 +1,20 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UTM_STORAGE_KEY = void 0;
+exports.UTM_CHANNEL_PRESETS = exports.LEGACY_UTM_HISTORY_KEY = exports.UTM_STORAGE_KEY = void 0;
 exports.normalizeUtmValue = normalizeUtmValue;
 exports.buildAndValidateUtm = buildAndValidateUtm;
 exports.utmHistoryToCsv = utmHistoryToCsv;
 exports.utmHistoryToJson = utmHistoryToJson;
-const UTM_KEYS = [
-    "utm_source",
-    "utm_medium",
-    "utm_campaign",
-    "utm_term",
-    "utm_content",
-];
 const REQUIRED_UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
-/** Lowercase, trim, collapse whitespace into a separator, strip unsafe chars. */
-function normalizeUtmValue(value, separator = "-") {
-    return value
-        .trim()
-        .toLowerCase()
+/**
+ * Lowercase (unless `preserveCase`), trim, collapse whitespace into a
+ * separator, strip unsafe chars.
+ */
+function normalizeUtmValue(value, separator = "-", preserveCase = false) {
+    const lowered = preserveCase ? value.trim() : value.trim().toLowerCase();
+    return lowered
         .replace(/\s+/g, separator)
-        .replace(/[^a-z0-9\-_.]/g, "");
+        .replace(preserveCase ? /[^a-zA-Z0-9\-_.]/g : /[^a-z0-9\-_.]/g, "");
 }
 function detectRawIssues(raw) {
     const hasUpper = /[A-Z]/.test(raw);
@@ -27,14 +22,14 @@ function detectRawIssues(raw) {
     return { hasUpper, hasSpace };
 }
 function buildAndValidateUtm(input) {
-    const { baseUrl = "", source = "", medium = "", campaign = "", term = "", content = "", separator = "-", } = input;
+    const { baseUrl = "", source = "", medium = "", campaign = "", term = "", content = "", separator = "-", forceLowercase = true, } = input;
     const issues = [];
     const values = {
-        source,
-        medium,
-        campaign,
-        term,
-        content,
+        source: source !== null && source !== void 0 ? source : "",
+        medium: medium !== null && medium !== void 0 ? medium : "",
+        campaign: campaign !== null && campaign !== void 0 ? campaign : "",
+        term: term !== null && term !== void 0 ? term : "",
+        content: content !== null && content !== void 0 ? content : "",
     };
     // --- Base URL validation ---
     let parsed = null;
@@ -45,14 +40,15 @@ function buildAndValidateUtm(input) {
             throw new Error("protocol");
         }
     }
-    catch {
+    catch (_a) {
         baseUrlError =
             "Enter a valid URL starting with http:// or https://";
         issues.push({ field: "baseUrl", level: "error", message: baseUrlError });
     }
     // --- Required-field validation ---
     REQUIRED_UTM_KEYS.forEach((key) => {
-        const raw = values[key];
+        const field = key.replace(/^utm_/, "");
+        const raw = values[field];
         const { hasUpper, hasSpace } = detectRawIssues(raw);
         if (!raw.trim()) {
             issues.push({
@@ -61,11 +57,18 @@ function buildAndValidateUtm(input) {
                 message: `${key.replace("utm_", "").replace(/_/g, " ").toUpperCase()} is required.`,
             });
         }
-        else if (hasUpper) {
+        else if (hasUpper && forceLowercase) {
             issues.push({
                 field: key,
                 level: "warning",
                 message: `${key} contains uppercase letters; it will be lowercased.`,
+            });
+        }
+        else if (hasUpper) {
+            issues.push({
+                field: key,
+                level: "warning",
+                message: `${key} contains uppercase letters; case is preserved (GA4 is case-sensitive).`,
             });
         }
         else if (hasSpace) {
@@ -83,14 +86,18 @@ function buildAndValidateUtm(input) {
             });
         }
     });
-    // --- Build the URL ---
+    // --- Build the URL (only when validation produced no errors) ---
     let url = null;
     const searchParams = {};
-    if (parsed) {
+    const hasErrors = issues.some((i) => i.level === "error");
+    if (parsed && !hasErrors) {
         const destination = new URL(parsed.href);
+        // Drop the copied query string — preserved params are re-appended below
+        // so they are not duplicated.
+        destination.search = "";
         const utmEntries = [];
         Object.entries(values).forEach(([key, raw]) => {
-            const normalized = normalizeUtmValue(raw, separator);
+            const normalized = normalizeUtmValue(raw, separator, !forceLowercase);
             if (!normalized)
                 return;
             const utmKey = `utm_${key}`;
@@ -114,7 +121,20 @@ function buildAndValidateUtm(input) {
         valid: issues.filter((i) => i.level === "error").length === 0,
     };
 }
-exports.UTM_STORAGE_KEY = "sellercalc_utm_history";
+/** localStorage key holding the combined { params, history } tool state. */
+exports.UTM_STORAGE_KEY = "sellercalc:utm:v1";
+/** Legacy history-only key, migrated into UTM_STORAGE_KEY on first load. */
+exports.LEGACY_UTM_HISTORY_KEY = "sellercalc_utm_history";
+exports.UTM_CHANNEL_PRESETS = [
+    { id: "instagram", name: "Instagram", source: "instagram", medium: "social" },
+    { id: "facebook", name: "Facebook", source: "facebook", medium: "social" },
+    { id: "tiktok", name: "TikTok", source: "tiktok", medium: "social" },
+    { id: "linkedin", name: "LinkedIn", source: "linkedin", medium: "social" },
+    { id: "pinterest", name: "Pinterest", source: "pinterest", medium: "social" },
+    { id: "youtube", name: "YouTube", source: "youtube", medium: "video" },
+    { id: "email", name: "Email / newsletter", source: "newsletter", medium: "email" },
+    { id: "google-ads", name: "Google Ads", source: "google", medium: "cpc" },
+];
 function utmHistoryToCsv(items) {
     const lines = ["Label,URL,Created At"];
     items.forEach((item) => {

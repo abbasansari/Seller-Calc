@@ -3,8 +3,13 @@
 import { useCallback, useMemo } from "react";
 
 import { DATA_LAST_UPDATED, MARKETPLACE_PRESETS, TAX_PRESETS } from "@/lib/tools/presets";
-import { CURRENCIES, CURRENCY_SYMBOLS, formatCurrency, formatPercent, parseNumber, type Currency } from "@/lib/tools/format";
-import { calculateEcommerceFees, type EcommerceFeeInput } from "@/lib/tools/ecommerce-fees";
+import { CURRENCIES, CURRENCY_SYMBOLS, formatCurrency, formatNumber, formatPercent, parseNumber, type Currency } from "@/lib/tools/format";
+import {
+  calculateEcommerceFees,
+  singleTierFromPercent,
+  type EcommerceFeeInput,
+  type ReferralTier,
+} from "@/lib/tools/ecommerce-fees";
 import { isFiniteNumber, isRecord, useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -23,6 +28,11 @@ function defaultInput(currency: Currency): EcommerceFeeInput {
     shippingCost: 0,
     packagingCost: 0,
     adSpend: 0,
+    discountPercent: 0,
+    returnRatePercent: 0,
+    returnShippingCost: 0,
+    returnHandlingCost: 0,
+    referralTiers: [],
   };
 }
 
@@ -50,6 +60,10 @@ const NUMERIC_FORM_FIELDS = [
   "shippingCost",
   "packagingCost",
   "adSpend",
+  "discountPercent",
+  "returnRatePercent",
+  "returnShippingCost",
+  "returnHandlingCost",
 ] as const;
 
 function mergeFeeToolState(stored: unknown, d: FeeToolState): FeeToolState {
@@ -67,6 +81,17 @@ function mergeFeeToolState(stored: unknown, d: FeeToolState): FeeToolState {
   if (typeof rawForm.taxIncluded === "boolean") {
     form.taxIncluded = rawForm.taxIncluded;
   }
+  form.referralTiers = Array.isArray(rawForm.referralTiers)
+    ? rawForm.referralTiers.flatMap((t, i): ReferralTier[] => {
+        if (!isRecord(t) || !isFiniteNumber(t.percent)) return [];
+        const tier: ReferralTier = {
+          id: typeof t.id === "string" && t.id ? t.id : `tier-${i}`,
+          percent: t.percent,
+        };
+        if (isFiniteNumber(t.upTo)) tier.upTo = t.upTo;
+        return [tier];
+      })
+    : [];
 
   return {
     currency,
@@ -199,6 +224,9 @@ export default function EcommerceFeeCalculator() {
           referralPercent: m.referralPercent,
           paymentPercent: m.paymentPercent,
           fixedFee: m.fixedFee[prev.form.currency],
+          referralTiers: m.referralTiers
+            ? m.referralTiers.map((t) => ({ ...t }))
+            : [],
         },
       }));
     },
@@ -227,6 +255,53 @@ export default function EcommerceFeeCalculator() {
   const update = useCallback(
     (field: keyof EcommerceFeeInput, value: number | boolean) =>
       setState((prev) => ({ ...prev, form: { ...prev.form, [field]: value } })),
+    [setState],
+  );
+
+  const updateTier = useCallback(
+    (id: string, patch: Partial<ReferralTier>) =>
+      setState((prev) => ({
+        ...prev,
+        form: {
+          ...prev.form,
+          referralTiers: (prev.form.referralTiers ?? []).map((t) =>
+            t.id === id ? { ...t, ...patch } : t,
+          ),
+        },
+      })),
+    [setState],
+  );
+
+  const addTier = useCallback(() => {
+    setState((prev) => {
+      const tiers = prev.form.referralTiers ?? [];
+      const lastBound = tiers
+        .map((t) => t.upTo)
+        .filter((u): u is number => typeof u === "number")
+        .sort((a, b) => a - b)
+        .pop();
+      const base = singleTierFromPercent(prev.form.referralPercent || 0);
+      const newTier: ReferralTier = {
+        ...base,
+        id: `tier-${Date.now().toString(36)}`,
+        upTo: lastBound != null ? lastBound * 2 : 100,
+      };
+      return {
+        ...prev,
+        form: { ...prev.form, referralTiers: [...tiers, newTier] },
+      };
+    });
+  }, [setState]);
+
+  const removeTier = useCallback(
+    (id: string) =>
+      setState((prev) => ({
+        ...prev,
+        form: {
+          ...prev.form,
+          referralTiers: (prev.form.referralTiers ?? []).filter((t) => t.id !== id),
+        },
+      })),
     [setState],
   );
 
@@ -421,6 +496,164 @@ export default function EcommerceFeeCalculator() {
                 </div>
               </div>
             </div>
+
+            {/* Discounts, returns & referral tiers */}
+            <div className="rounded-xl border border-border bg-white dark:bg-surface p-6 shadow-sm">
+              <h2 className="text-lg font-semibold mb-5" style={{ color: "var(--foreground)" }}>
+                Discounts, returns &amp; referral tiers
+              </h2>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--foreground)" }}>
+                      Discount / promo %
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="100"
+                      value={form.discountPercent ?? 0}
+                      onChange={(e) => update("discountPercent", parseNumber(e.target.value))}
+                      className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                      style={{ color: "var(--foreground)", backgroundColor: "var(--background)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--foreground)" }}>
+                      Return rate %
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="100"
+                      value={form.returnRatePercent ?? 0}
+                      onChange={(e) => update("returnRatePercent", parseNumber(e.target.value))}
+                      className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                      style={{ color: "var(--foreground)", backgroundColor: "var(--background)" }}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--foreground)" }}>
+                      Return shipping ({symbol})
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={form.returnShippingCost ?? 0}
+                      onChange={(e) => update("returnShippingCost", parseNumber(e.target.value))}
+                      className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                      style={{ color: "var(--foreground)", backgroundColor: "var(--background)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-1" style={{ color: "var(--foreground)" }}>
+                      Return handling ({symbol})
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={form.returnHandlingCost ?? 0}
+                      onChange={(e) => update("returnHandlingCost", parseNumber(e.target.value))}
+                      className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                      style={{ color: "var(--foreground)", backgroundColor: "var(--background)" }}
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-[--muted]" style={{ color: "var(--muted)" }}>
+                  Discounts reduce the fee base; expected return cost = return rate × (shipping + handling) per order.
+                </p>
+
+                <div className="pt-2 border-t border-border">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium" style={{ color: "var(--foreground)" }}>
+                      Referral fee tiers
+                    </label>
+                    {(form.referralTiers ?? []).length > 0 && (
+                      <button
+                        onClick={() =>
+                          setState((prev) => ({
+                            ...prev,
+                            form: { ...prev.form, referralTiers: [] },
+                          }))
+                        }
+                        className="text-xs text-[--muted] hover:text-primary underline-offset-2 hover:underline"
+                      >
+                        Use flat rate
+                      </button>
+                    )}
+                  </div>
+                  {(form.referralTiers ?? []).length === 0 ? (
+                    <button
+                      onClick={addTier}
+                      className="w-full rounded border border-dashed border-border px-3 py-2 text-xs font-medium text-[--muted] hover:text-primary hover:border-primary transition-colors"
+                    >
+                      + Add price-bracketed referral tiers
+                    </button>
+                  ) : (
+                    <div className="space-y-2">
+                      {(form.referralTiers ?? []).map((tier) => (
+                        <div key={tier.id} className="flex items-center gap-2">
+                          <span className="text-xs text-[--muted] w-14 shrink-0" style={{ color: "var(--muted)" }}>
+                            Up to {symbol}
+                          </span>
+                          <input
+                            type="number"
+                            step="1"
+                            min="0"
+                            placeholder="top tier"
+                            value={tier.upTo ?? ""}
+                            onChange={(e) =>
+                              updateTier(tier.id, {
+                                upTo:
+                                  e.target.value === ""
+                                    ? undefined
+                                    : parseNumber(e.target.value),
+                              })
+                            }
+                            className="w-full rounded border border-border bg-[--background] px-2 py-1.5 text-xs focus:border-primary focus:ring-1 focus:ring-ring"
+                            style={{ color: "var(--foreground)", backgroundColor: "var(--background)" }}
+                          />
+                          <span className="text-xs text-[--muted] shrink-0" style={{ color: "var(--muted)" }}>%</span>
+                          <input
+                            type="number"
+                            step="0.1"
+                            min="0"
+                            value={tier.percent}
+                            onChange={(e) => updateTier(tier.id, { percent: parseNumber(e.target.value) })}
+                            className="w-16 rounded border border-border bg-[--background] px-2 py-1.5 text-xs focus:border-primary focus:ring-1 focus:ring-ring"
+                            style={{ color: "var(--foreground)", backgroundColor: "var(--background)" }}
+                          />
+                          <button
+                            onClick={() => removeTier(tier.id)}
+                            className="text-xs text-[--muted] hover:text-danger px-1"
+                            aria-label="Remove tier"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        onClick={addTier}
+                        className="text-xs text-primary hover:underline"
+                      >
+                        + Add tier
+                      </button>
+                      <p className="text-xs text-[--muted]" style={{ color: "var(--muted)" }}>
+                        Blank upper bound = open-ended top tier. Currently applying{" "}
+                        <strong>{result.referralPercentApplied}%</strong> to {symbol}
+                        {formatNumber(result.effectivePrice)}.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Results */}
@@ -432,7 +665,26 @@ export default function EcommerceFeeCalculator() {
               <div className="space-y-4">
                 <StatRow label="Net revenue" value={formatCurrency(result.netRevenue, form.currency)} />
                 <StatRow label="Tax / VAT amount" value={formatCurrency(result.taxAmount, form.currency)} />
-                <StatRow label="Total marketplace fees" value={formatCurrency(result.totalFees, form.currency)} />
+                {result.discountAmount > 0 && (
+                  <StatRow label="Discount amount" value={`−${formatCurrency(result.discountAmount, form.currency)}`} />
+                )}
+                {result.discountAmount > 0 && (
+                  <StatRow label="Effective price" value={formatCurrency(result.effectivePrice, form.currency)} />
+                )}
+                <StatRow
+                  label="Total marketplace fees"
+                  value={formatCurrency(result.totalFees, form.currency)}
+                />
+                <StatRow
+                  label="Referral rate applied"
+                  value={formatPercent(result.referralPercentApplied)}
+                />
+                {result.expectedReturnCost > 0 && (
+                  <StatRow
+                    label="Expected return cost"
+                    value={formatCurrency(result.expectedReturnCost, form.currency)}
+                  />
+                )}
                 <StatRow label="Total cost" value={formatCurrency(result.totalCost, form.currency)} />
                 <StatRow
                   label="Net profit"
@@ -440,9 +692,37 @@ export default function EcommerceFeeCalculator() {
                   tone={isLoss ? "danger" : "success"}
                 />
                 <StatRow label="Net margin" value={formatPercent(result.netMarginPercent)} tone={isLoss ? "danger" : "success"} />
+                {result.expectedReturnCost > 0 && (
+                  <StatRow
+                    label="Return-adjusted payout"
+                    value={formatCurrency(result.returnAdjustedPayout, form.currency)}
+                    tone={result.returnAdjustedPayout < 0 ? "danger" : undefined}
+                  />
+                )}
                 <StatRow label="Break-even ROAS" value={result.breakEvenRoas == null ? "—" : result.breakEvenRoas.toFixed(2)} />
                 <StatRow label="Fee take rate" value={formatPercent(result.feeRatePercent)} />
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Sticky profit summary — pinned to the viewport bottom while the
+            calculator scrolls (screen only, hidden in print). */}
+        <div className="sticky bottom-3 z-30 mt-6 no-print">
+          <div className="rounded-xl border border-border bg-white/95 dark:bg-surface/95 backdrop-blur px-4 py-3 shadow-lg">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2">
+              <StickyStat
+                label="Net profit"
+                value={formatCurrency(result.netProfit, form.currency)}
+                tone={isLoss ? "danger" : "success"}
+              />
+              <StickyStat label="Net margin" value={formatPercent(result.netMarginPercent)} />
+              <StickyStat label="Effective fees" value={formatCurrency(result.totalFees, form.currency)} />
+              <StickyStat
+                label="Return-adjusted payout"
+                value={formatCurrency(result.returnAdjustedPayout, form.currency)}
+                tone={result.returnAdjustedPayout < 0 ? "danger" : undefined}
+              />
             </div>
           </div>
         </div>
@@ -463,8 +743,13 @@ export default function EcommerceFeeCalculator() {
               <strong>Tax amount:</strong> price − net revenue (tax included) or net revenue × rate (tax excluded).
             </li>
             <li className="text-[--muted]">
-              <strong>Total fees:</strong> price × (referral % + payment %) + fixed fee. Fees are charged on the
-              selling price, as marketplaces do.
+              <strong>Total fees:</strong> effective price × (referral % + payment %) + fixed fee. The effective
+              price is the selling price minus any discount; tiered referral rules pick the bracket matching that
+              price. Fees are charged on the price the buyer pays, as marketplaces do.
+            </li>
+            <li className="text-[--muted]">
+              <strong>Expected return cost:</strong> return rate % × (return shipping + return handling) per order —
+              a buffer subtracted to show the return-adjusted payout.
             </li>
             <li className="text-[--muted]">
               <strong>Total cost:</strong> product + shipping + packaging + ad spend + fees.
@@ -606,6 +891,37 @@ function StatRow({ label, value, tone }: { label: string; value: string; tone?: 
       >
         {value}
       </span>
+    </div>
+  );
+}
+
+function StickyStat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: "success" | "danger";
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[11px] uppercase tracking-wide text-[--muted] truncate" style={{ color: "var(--muted)" }}>
+        {label}
+      </p>
+      <p
+        className="text-sm sm:text-base font-semibold tabular-nums truncate"
+        style={{
+          color:
+            tone === "success"
+              ? "var(--success)"
+              : tone === "danger"
+                ? "var(--danger)"
+                : "var(--foreground)",
+        }}
+      >
+        {value}
+      </p>
     </div>
   );
 }

@@ -33,7 +33,12 @@ exports.MARKETPLACE_PRESETS = [
         referralPercent: 15,
         paymentPercent: 0,
         fixedFee: { USD: 0, GBP: 0, EUR: 0 },
-        notes: "Fulfilled by Merchant: ≈15% referral fee (varies by category). You ship, so add shipping and packaging cost separately.",
+        referralTiers: [
+            { id: "amazon-fbm-t1", upTo: 25, percent: 15 },
+            { id: "amazon-fbm-t2", upTo: 100, percent: 12 },
+            { id: "amazon-fbm-t3", percent: 8 },
+        ],
+        notes: "Fulfilled by Merchant: referral fee varies by price band (≈15% / 12% / 8% brackets shown — editable). You ship, so add shipping and packaging cost separately.",
     },
     {
         id: "amazon-fba",
@@ -42,7 +47,12 @@ exports.MARKETPLACE_PRESETS = [
         referralPercent: 15,
         paymentPercent: 0,
         fixedFee: { USD: 3.5, GBP: 2.75, EUR: 3.25 },
-        notes: "Fulfilled by Amazon: ≈15% referral fee + a fulfilment fee. The fulfilment fee is approximated here as a flat fixed fee; real fees scale with size/weight.",
+        referralTiers: [
+            { id: "amazon-fba-t1", upTo: 35, percent: 15 },
+            { id: "amazon-fba-t2", upTo: 150, percent: 12 },
+            { id: "amazon-fba-t3", percent: 8 },
+        ],
+        notes: "Fulfilled by Amazon: bracketed referral fee (editable) + a fulfilment fee. The fulfilment fee is approximated here as a flat fixed fee; real fees scale with size/weight.",
     },
 ];
 exports.DEFAULT_MARKETPLACE_ID = "etsy";
@@ -104,6 +114,14 @@ exports.CARRIER_PRESETS = [
         divisor: 6000,
         increment: 0.5,
         notes: "Air-freight style 6000 divisor (cm³ ÷ 6000 = kg).",
+    },
+    {
+        id: "custom",
+        name: "Custom (enter your own)",
+        unitSystem: "imperial",
+        divisor: 139,
+        increment: 1,
+        notes: "Enter any volumetric divisor and billing increment below to match your carrier's rate card — you are not locked to a preset.",
     },
 ];
 exports.DEFAULT_CARRIER_ID = "us-domestic-139";

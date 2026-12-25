@@ -21,6 +21,7 @@ const DEFAULT_INPUT: DimensionalWeightInput = {
   actualWeight: 2,
   divisor: 139,
   increment: 1,
+  ratePerUnit: 0,
 };
 
 interface DimWeightToolState {
@@ -42,6 +43,7 @@ const NUMERIC_FORM_FIELDS = [
   "actualWeight",
   "divisor",
   "increment",
+  "ratePerUnit",
 ] as const;
 
 function mergeDimWeightState(stored: unknown, d: DimWeightToolState): DimWeightToolState {
@@ -126,6 +128,11 @@ export default function DimensionalWeightCalculator() {
     (id: string) => {
       const c = CARRIER_PRESETS.find((x) => x.id === id);
       if (!c) return;
+      // The "custom" preset keeps the user's own divisor/increment/units.
+      if (c.id === "custom") {
+        setState((prev) => ({ ...prev, carrierId: id }));
+        return;
+      }
       setState((prev) => ({
         ...prev,
         carrierId: id,
@@ -266,23 +273,71 @@ export default function DimensionalWeightCalculator() {
                     />
                   </div>
                 ))}
-                <div className="grid grid-cols-2 gap-4">
-                  {(["divisor", "increment"] as const).map((field) => (
-                    <div key={field}>
-                      <label className="block text-sm font-medium mb-1" style={{ "color": "var(--foreground)" }}>
-                        {field === "divisor" ? "Volumetric divisor" : "Billing increment"}
-                      </label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        value={form[field]}
-                        onChange={(e) => update(field, parseNumber(e.target.value))}
-                        className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
-                        style={{ "color": "var(--foreground)", backgroundColor: "var(--background)" }}
-                      />
-                    </div>
-                  ))}
+                <div>
+                  <label className="block text-sm font-medium mb-1" style={{ "color": "var(--foreground)" }}>
+                    Custom volumetric divisor
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={form.divisor}
+                    onChange={(e) => update("divisor", parseNumber(e.target.value))}
+                    className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                    style={{ "color": "var(--foreground)", backgroundColor: "var(--background)" }}
+                  />
+                  <p className="mt-1 text-xs text-[--muted]" style={{ "color": "var(--muted)" }}>
+                    Volume ÷ divisor = dimensional weight. Common values: 139 (in/lb), 166, 5000 (cm/kg), 6000.
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1" style={{ "color": "var(--foreground)" }}>
+                    Billing increment ({weightUnit})
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    value={form.increment}
+                    onChange={(e) => update("increment", parseNumber(e.target.value))}
+                    className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                    style={{ "color": "var(--foreground)", backgroundColor: "var(--background)" }}
+                  />
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className="text-xs text-[--muted]" style={{ "color": "var(--muted)" }}>Quick:</span>
+                    {[0.1, 0.5, 1].map((inc) => (
+                      <button
+                        key={inc}
+                        type="button"
+                        onClick={() => update("increment", inc)}
+                        className={`rounded border px-2 py-1 text-xs font-medium transition-colors ${
+                          form.increment === inc
+                            ? "border-primary text-primary"
+                            : "border-border text-[--muted] hover:text-primary hover:border-primary"
+                        }`}
+                      >
+                        {inc}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1" style={{ "color": "var(--foreground)" }}>
+                    Rate per billable {weightUnit} (optional)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.ratePerUnit ?? 0}
+                    onChange={(e) => update("ratePerUnit", parseNumber(e.target.value))}
+                    placeholder="e.g. 8.50"
+                    className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                    style={{ "color": "var(--foreground)", backgroundColor: "var(--background)" }}
+                  />
+                  <p className="mt-1 text-xs text-[--muted]" style={{ "color": "var(--muted)" }}>
+                    Enter your carrier&apos;s per-unit rate to estimate shipping cost.
+                  </p>
                 </div>
               </div>
             </div>
@@ -301,6 +356,13 @@ export default function DimensionalWeightCalculator() {
                 <StatRow label="Billable weight" value={formatNumber(result.billableWeight, weightUnit === "kg" ? 1 : 0)} unit={weightUnit} tone="primary" />
                 <StatRow label="Rounding delta" value={formatNumber(result.roundingDelta, 2)} unit={weightUnit} />
                 <StatRow label="Limiting factor" value={result.limitingFactor === "dimensional" ? "Dimensional weight" : "Actual weight"} />
+                {result.estimatedShippingCost != null && (
+                  <StatRow
+                    label="Est. shipping cost"
+                    value={formatNumber(result.estimatedShippingCost, 2)}
+                    tone="primary"
+                  />
+                )}
               </div>
             </div>
           </div>

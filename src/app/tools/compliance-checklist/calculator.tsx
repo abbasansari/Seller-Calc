@@ -6,11 +6,12 @@ import { DATA_LAST_UPDATED } from "@/lib/tools/presets";
 import {
   allRules,
   checklistToMarkdown,
-  computeProgress,
   filterRules,
   groupByCategory,
+  isCustomChecklistItem,
   ruleCountsBySeverity,
   type ComplianceRule,
+  type CustomChecklistItem,
   type Region,
   type Scenario,
 } from "@/lib/tools/compliance-checklist";
@@ -24,12 +25,14 @@ interface ComplianceToolState {
   region: Region;
   scenario: Scenario;
   checkedIds: string[];
+  customItems: CustomChecklistItem[];
 }
 
 const DEFAULT_STATE: ComplianceToolState = {
   region: "US",
   scenario: "store_launch",
   checkedIds: [],
+  customItems: [],
 };
 
 const VALID_RULE_IDS = new Set(allRules().map((r) => r.id));
@@ -41,12 +44,16 @@ function mergeComplianceState(stored: unknown, d: ComplianceToolState): Complian
   const checkedIds = Array.isArray(stored.checkedIds)
     ? stored.checkedIds.filter((id): id is string => typeof id === "string" && VALID_RULE_IDS.has(id))
     : [];
+  const customItems = Array.isArray(stored.customItems)
+    ? stored.customItems.filter(isCustomChecklistItem).slice(0, 100)
+    : [];
   return {
     region: REGIONS_IDS.includes(stored.region as Region) ? (stored.region as Region) : d.region,
     scenario: SCENARIO_IDS.includes(stored.scenario as Scenario)
       ? (stored.scenario as Scenario)
       : d.scenario,
     checkedIds,
+    customItems,
   };
 }
 
@@ -99,15 +106,32 @@ export default function ComplianceChecklist() {
     DEFAULT_STATE,
     mergeComplianceState,
   );
-  const { region, scenario, checkedIds } = state;
+  const { region, scenario, checkedIds, customItems } = state;
   const [exported, setExported] = useState(false);
+  const [copiedMd, setCopiedMd] = useState(false);
+  const [newItemTitle, setNewItemTitle] = useState("");
+  const [newItemDesc, setNewItemDesc] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDesc, setEditDesc] = useState("");
 
   const rules = useMemo(() => filterRules(region, scenario), [region, scenario]);
   const groups = useMemo(() => groupByCategory(rules), [rules]);
-  const progress = useMemo(() => computeProgress(checkedIds, rules.length), [checkedIds, rules.length]);
   const counts = useMemo(() => ruleCountsBySeverity(rules), [rules]);
 
   const checkedSet = useMemo(() => new Set(checkedIds), [checkedIds]);
+
+  // Progress counts only rules that belong to the current region/scenario
+  // filter, plus the seller's custom items — identical on mobile & desktop.
+  const doneCount = useMemo(
+    () => rules.filter((r) => checkedSet.has(r.id)).length + customItems.filter((c) => c.done).length,
+    [rules, checkedSet, customItems],
+  );
+  const progress = useMemo(() => {
+    const total = rules.length + customItems.length;
+    const percent = total > 0 ? Math.round((doneCount / total) * 1000) / 10 : 0;
+    return { done: doneCount, total, percent };
+  }, [doneCount, rules.length, customItems.length]);
 
   const toggle = useCallback((id: string) => {
     setState((prev) => ({
@@ -120,13 +144,81 @@ export default function ComplianceChecklist() {
   }, [setState]);
 
   const resetChecked = useCallback(() => {
-    setState((prev) => ({ ...prev, checkedIds: [] }));
+    setState((prev) => ({
+      ...prev,
+      checkedIds: [],
+      customItems: prev.customItems.map((c) => ({ ...c, done: false })),
+    }));
+    setExported(false);
+    setCopiedMd(false);
+  }, [setState]);
+
+  const toggleCustom = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      customItems: prev.customItems.map((c) =>
+        c.id === id ? { ...c, done: !c.done } : c,
+      ),
+    }));
     setExported(false);
   }, [setState]);
 
+  const addCustomItem = useCallback(() => {
+    const title = newItemTitle.trim();
+    if (!title) return;
+    const item: CustomChecklistItem = {
+      id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      title,
+      description: newItemDesc.trim() || undefined,
+      done: false,
+    };
+    setState((prev) => ({ ...prev, customItems: [...prev.customItems, item] }));
+    setNewItemTitle("");
+    setNewItemDesc("");
+    setExported(false);
+  }, [newItemTitle, newItemDesc, setState]);
+
+  const saveCustomEdit = useCallback(() => {
+    if (!editingId) return;
+    const title = editTitle.trim();
+    if (!title) return;
+    setState((prev) => ({
+      ...prev,
+      customItems: prev.customItems.map((c) =>
+        c.id === editingId
+          ? { ...c, title, description: editDesc.trim() || undefined }
+          : c,
+      ),
+    }));
+    setEditingId(null);
+    setExported(false);
+  }, [editingId, editTitle, editDesc, setState]);
+
+  const removeCustomItem = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        customItems: prev.customItems.filter((c) => c.id !== id),
+      }));
+      setEditingId(null);
+      setExported(false);
+    },
+    [setState],
+  );
+
+  const startEdit = useCallback((item: CustomChecklistItem) => {
+    setEditingId(item.id);
+    setEditTitle(item.title);
+    setEditDesc(item.description ?? "");
+  }, []);
+
+  const markdown = useCallback(
+    () => checklistToMarkdown(region, scenario, rules, checkedIds, customItems),
+    [region, scenario, rules, checkedIds, customItems],
+  );
+
   const exportMarkdown = useCallback(() => {
-    const md = checklistToMarkdown(region, scenario, rules, checkedIds);
-    const blob = new Blob([md], { type: "text/markdown" });
+    const blob = new Blob([markdown()], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -134,7 +226,19 @@ export default function ComplianceChecklist() {
     a.click();
     URL.revokeObjectURL(url);
     setExported(true);
-  }, [region, scenario, rules, checkedIds]);
+    setCopiedMd(false);
+  }, [markdown, region, scenario]);
+
+  const copyMarkdown = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(markdown());
+      setCopiedMd(true);
+      setTimeout(() => setCopiedMd(false), 2000);
+      setExported(false);
+    } catch {
+      // Clipboard unavailable — user can still download the file
+    }
+  }, [markdown]);
 
   const exampleSummaries = useMemo(() => {
     const rulesAll = allRules();
@@ -251,52 +355,70 @@ export default function ComplianceChecklist() {
           {/* Checklist */}
           <div className="lg:col-span-8 space-y-6">
             <div className="rounded-xl border border-border bg-white dark:bg-surface p-6 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 no-print">
-                <div>
-                  <h2 className="text-lg font-semibold" style={{ "color": "var(--foreground)" }}>
-                    {REGIONS.find((r) => r.id === region)?.label} · {SCENARIOS.find((s) => s.id === scenario)?.label}
-                  </h2>
-                  <p className="text-xs text-[--muted] mt-1" style={{ "color": "var(--muted)" }}>
-                    {counts.required} required · {counts.recommended} recommended · {progress.done}/{progress.total} done ({progress.percent}%)
-                  </p>
+              {/* Sticky progress header — stays visible while scrolling on
+                  both mobile and desktop; counters always reflect rules +
+                  custom items for the current region/scenario. */}
+              <div className="sticky top-16 z-20 -mx-6 -mt-6 px-6 pt-5 pb-4 mb-5 rounded-t-xl bg-white dark:bg-surface border-b border-border">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold" style={{ "color": "var(--foreground)" }}>
+                      {REGIONS.find((r) => r.id === region)?.label} · {SCENARIOS.find((s) => s.id === scenario)?.label}
+                    </h2>
+                    <p className="text-xs text-[--muted] mt-1" style={{ "color": "var(--muted)" }}>
+                      {counts.required} required · {counts.recommended} recommended · {progress.done}/{progress.total} done ({progress.percent}%)
+                      {customItems.length > 0 && ` · incl. ${customItems.length} custom`}
+                    </p>
+                  </div>
+                  <div className="flex gap-2 no-print">
+                    <button
+                      onClick={exportMarkdown}
+                      className="rounded border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2 transition-colors"
+                      style={{ "color": "var(--foreground)" }}
+                    >
+                      Export Markdown
+                    </button>
+                    <button
+                      onClick={copyMarkdown}
+                      className="rounded border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2 transition-colors"
+                      style={{ "color": "var(--foreground)" }}
+                    >
+                      {copiedMd ? "Copied!" : "Copy Markdown"}
+                    </button>
+                    <button
+                      onClick={() => window.print()}
+                      className="rounded border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2 transition-colors"
+                      style={{ "color": "var(--foreground)" }}
+                    >
+                      Print / PDF
+                    </button>
+                    <button
+                      onClick={resetChecked}
+                      disabled={checkedIds.length === 0 && customItems.every((c) => !c.done)}
+                      className="rounded border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2 disabled:opacity-50 transition-colors"
+                      style={{ "color": "var(--danger)" }}
+                    >
+                      Reset
+                    </button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={exportMarkdown}
-                    className="rounded border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2 transition-colors"
-                    style={{ "color": "var(--foreground)" }}
-                  >
-                    Export Markdown
-                  </button>
-                  <button
-                    onClick={() => window.print()}
-                    className="rounded border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2 transition-colors"
-                    style={{ "color": "var(--foreground)" }}
-                  >
-                    Print
-                  </button>
-                  <button
-                    onClick={resetChecked}
-                    disabled={checkedIds.length === 0}
-                    className="rounded border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-2 disabled:opacity-50 transition-colors"
-                    style={{ "color": "var(--danger)" }}
-                  >
-                    Reset
-                  </button>
-                </div>
-              </div>
 
-              {/* Progress bar */}
-              <div className="h-2 rounded-full bg-surface-2 mb-6 overflow-hidden" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100}>
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{ width: `${progress.percent}%`, backgroundColor: "var(--primary)" }}
-                />
+                {/* Progress bar */}
+                <div className="h-2 rounded-full bg-surface-2 mt-3 overflow-hidden" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100}>
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{ width: `${progress.percent}%`, backgroundColor: "var(--primary)" }}
+                  />
+                </div>
               </div>
 
               {exported && (
-                <p className="mb-4 text-xs rounded border px-3 py-2" style={{ borderColor: "var(--success)", color: "var(--success)", backgroundColor: "var(--surface-2)" }}>
+                <p className="mb-4 text-xs rounded border px-3 py-2 no-print" style={{ borderColor: "var(--success)", color: "var(--success)", backgroundColor: "var(--surface-2)" }}>
                   Markdown exported — remember it is informational, not legal advice.
+                </p>
+              )}
+              {copiedMd && (
+                <p className="mb-4 text-xs rounded border px-3 py-2 no-print" style={{ borderColor: "var(--success)", color: "var(--success)", backgroundColor: "var(--surface-2)" }}>
+                  Markdown copied to clipboard.
                 </p>
               )}
 
@@ -336,6 +458,155 @@ export default function ComplianceChecklist() {
                     </ul>
                   </div>
                 ))}
+              </div>
+
+              {/* Custom action items — seller-defined, persisted locally */}
+              <div className="pt-6 mt-6 border-t border-border">
+                <h3 className="text-sm font-semibold mb-1" style={{ "color": "var(--foreground)" }}>
+                  Your custom items ({customItems.length})
+                </h3>
+                <p className="text-xs text-[--muted] mb-4" style={{ "color": "var(--muted)" }}>
+                  Add action items specific to your business model — they count toward progress and exports.
+                </p>
+
+                {/* Add form — screen only */}
+                <div className="no-print rounded-lg border border-dashed border-border p-3 mb-4 space-y-2">
+                  <input
+                    type="text"
+                    value={newItemTitle}
+                    onChange={(e) => setNewItemTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") addCustomItem();
+                    }}
+                    placeholder="Item title (e.g. Verify supplier insurance certificate)"
+                    className="w-full rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                    style={{ "color": "var(--foreground)", backgroundColor: "var(--background)" }}
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newItemDesc}
+                      onChange={(e) => setNewItemDesc(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") addCustomItem();
+                      }}
+                      placeholder="Description / notes (optional)"
+                      className="flex-1 rounded border border-border bg-[--background] px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                      style={{ "color": "var(--foreground)", backgroundColor: "var(--background)" }}
+                    />
+                    <button
+                      onClick={addCustomItem}
+                      disabled={!newItemTitle.trim()}
+                      className="rounded-lg px-4 py-2 text-sm font-medium bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
+                    >
+                      Add
+                    </button>
+                  </div>
+                </div>
+
+                {customItems.length === 0 ? (
+                  <p className="text-xs text-[--muted]" style={{ "color": "var(--muted)" }}>
+                    No custom items yet.
+                  </p>
+                ) : (
+                  <ul className="space-y-3">
+                    {customItems.map((item) => {
+                      const editing = editingId === item.id;
+                      return (
+                        <li key={item.id} className="print-break">
+                          {editing ? (
+                            <div className="rounded-lg border border-primary bg-[--background] px-4 py-3 space-y-2 no-print">
+                              <input
+                                type="text"
+                                value={editTitle}
+                                onChange={(e) => setEditTitle(e.target.value)}
+                                className="w-full rounded border border-border bg-[--background] px-3 py-1.5 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                                style={{ "color": "var(--foreground)", backgroundColor: "var(--background)" }}
+                              />
+                              <input
+                                type="text"
+                                value={editDesc}
+                                onChange={(e) => setEditDesc(e.target.value)}
+                                placeholder="Description / notes (optional)"
+                                className="w-full rounded border border-border bg-[--background] px-3 py-1.5 text-sm focus:border-primary focus:ring-1 focus:ring-ring"
+                                style={{ "color": "var(--foreground)", backgroundColor: "var(--background)" }}
+                              />
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={saveCustomEdit}
+                                  disabled={!editTitle.trim()}
+                                  className="rounded border border-border px-3 py-1 text-xs font-medium hover:bg-surface-2 disabled:opacity-50 transition-colors"
+                                  style={{ "color": "var(--foreground)" }}
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  onClick={() => setEditingId(null)}
+                                  className="rounded border border-border px-3 py-1 text-xs font-medium hover:bg-surface-2 transition-colors"
+                                  style={{ "color": "var(--foreground)" }}
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  onClick={() => removeCustomItem(item.id)}
+                                  className="rounded border border-border px-3 py-1 text-xs font-medium hover:bg-surface-2 transition-colors ml-auto"
+                                  style={{ "color": "var(--danger)" }}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-start gap-3 rounded-lg border border-border bg-[--background] px-4 py-3">
+                              <input
+                                type="checkbox"
+                                checked={item.done}
+                                onChange={() => toggleCustom(item.id)}
+                                className="mt-1 text-primary focus:ring-primary"
+                                style={{ accentColor: "var(--primary)" }}
+                              />
+                              <span className="flex-1 min-w-0">
+                                <span className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className="text-sm font-medium"
+                                    style={{
+                                      "color": "var(--foreground)",
+                                      textDecoration: item.done ? "line-through" : "none",
+                                    }}
+                                  >
+                                    {item.title}
+                                  </span>
+                                  <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ backgroundColor: "var(--surface-2)", color: "var(--muted)" }}>
+                                    Custom
+                                  </span>
+                                </span>
+                                {item.description ? (
+                                  <span className="block text-xs text-[--muted] mt-1" style={{ "color": "var(--muted)" }}>
+                                    {item.description}
+                                  </span>
+                                ) : null}
+                              </span>
+                              <span className="flex gap-1 shrink-0 no-print">
+                                <button
+                                  onClick={() => startEdit(item)}
+                                  className="text-xs text-primary hover:underline px-1"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={() => removeCustomItem(item.id)}
+                                  className="text-xs text-[--muted] hover:text-danger px-1"
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
 
               <p className="mt-6 text-xs text-[--muted] no-print" style={{ "color": "var(--muted)" }}>
