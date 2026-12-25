@@ -9,13 +9,13 @@ import {
   computeProgress,
   filterRules,
   groupByCategory,
-  printFriendlyStyles,
   ruleCountsBySeverity,
   type ComplianceRule,
   type Region,
   type Scenario,
 } from "@/lib/tools/compliance-checklist";
 import { isRecord, useLocalStorage } from "@/lib/hooks/use-local-storage";
+import { PrintReportHeader } from "@/components/print-report-header";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const STORAGE_KEY = "sellercalc:compliance:v1";
@@ -149,7 +149,7 @@ export default function ComplianceChecklist() {
 
   return (
     <div className="flex flex-col flex-1 no-print-root">
-      <style dangerouslySetInnerHTML={{ __html: printFriendlyStyles() }} />
+      <PrintReportHeader />
       <section className="py-8 md:py-14 border-b border-border" style={{ backgroundColor: "var(--background)" }}>
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
@@ -308,7 +308,7 @@ export default function ComplianceChecklist() {
                       {items.map((rule) => {
                         const checked = checkedSet.has(rule.id);
                         return (
-                          <li key={rule.id}>
+                          <li key={rule.id} className="print-break">
                             <label className="flex items-start gap-3 rounded-lg border border-border bg-[--background] px-4 py-3 cursor-pointer hover:border-primary transition-colors">
                               <input
                                 type="checkbox"

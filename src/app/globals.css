@@ -153,3 +153,56 @@ body {
 /* Placement is handled automatically by Google (adsbygoogle.js is     */
 /* loaded once in the root layout). No manual slots or reserved space. */
 /* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* Print / PDF report styles                                           */
+/*                                                                     */
+/* - Site chrome (<header>/<footer> are only used by SiteHeader /     */
+/*   SiteFooter) is hidden so PDFs contain report content only.       */
+/* - .no-print hides interactive controls, ads and supplementary     */
+/*   sections; .print-break avoids splitting items across pages.      */
+/* - .print-break avoids splitting items across pages.                 */
+/* - Print-only elements use Tailwind's `print:` variant               */
+/*   (e.g. `hidden print:flex`) for the report masthead.               */
+/* - URL/page-number headers & footers ("1/2", "https://…") are      */
+/*   controlled by the browser's "Headers and footers" print        */
+/*   toggle, not by these styles.                                    */
+/* ------------------------------------------------------------------ */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  /* Browsers don't print background colors — force print-safe colors by
+     redefining the theme tokens (every component references var(--*)). */
+  :root {
+    --background: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f5f5f5;
+    --foreground: #111111;
+    --muted: #444444;
+    --border: #dddddd;
+    --ring: #4f46e5;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --primary-foreground: #ffffff;
+    --accent: #0d9488;
+    --success: #059669;
+    --warning: #b45309;
+    --danger: #dc2626;
+  }
+
+  header,
+  footer {
+    display: none !important;
+  }
+
+  .no-print,
+  .no-print * {
+    display: none !important;
+  }
+
+  .print-break {
+    break-inside: avoid;
+  }
+}
