@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { trackEvent } from "@/lib/analytics";
+import { ClientSideBadge } from "@/components/client-side-badge";
 
 import { DATA_LAST_UPDATED, CARRIER_PRESETS, DEFAULT_CARRIER_ID } from "@/lib/tools/presets";
 import { calculateDimensionalWeight, type DimensionalWeightInput } from "@/lib/tools/dimensional-weight";
@@ -188,10 +189,7 @@ export default function DimensionalWeightCalculator() {
                 metric units. Editable carrier presets — data last updated <b>{DATA_LAST_UPDATED}</b>.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-[--muted]" style={{ "color": "var(--muted)" }}>
-              <span className="rounded bg-accent px-2 py-0.5 text-accent-foreground">100% client-side</span>
-              <span>No data leaves your browser</span>
-            </div>
+            <ClientSideBadge />
           </div>
         </div>
       </section>

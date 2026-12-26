@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { trackEvent } from "@/lib/analytics";
+import { ClientSideBadge } from "@/components/client-side-badge";
 
 import { DATA_LAST_UPDATED } from "@/lib/tools/presets";
 import {
@@ -283,10 +284,7 @@ export default function ComplianceChecklist() {
                 tax display. Rules reviewed {DATA_LAST_UPDATED} — informational only, not legal advice.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-[--muted]" style={{ "color": "var(--muted)" }}>
-              <span className="rounded bg-accent px-2 py-0.5 text-white">100% client-side</span>
-              <span>Not legal advice</span>
-            </div>
+            <ClientSideBadge />
           </div>
         </div>
       </section>

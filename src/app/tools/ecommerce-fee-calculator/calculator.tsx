@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { trackEvent } from "@/lib/analytics";
+import { ClientSideBadge } from "@/components/client-side-badge";
 
 import { DATA_LAST_UPDATED, MARKETPLACE_PRESETS, TAX_PRESETS } from "@/lib/tools/presets";
 import { CURRENCIES, CURRENCY_SYMBOLS, formatCurrency, formatNumber, formatPercent, parseNumber, type Currency } from "@/lib/tools/format";
@@ -342,10 +343,7 @@ export default function EcommerceFeeCalculator() {
                 EUR. Editable presets — data last updated <b>{DATA_LAST_UPDATED}</b>.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-[--muted]" style={{ color: "var(--muted)" }}>
-              <span className="rounded bg-accent px-2 py-0.5 text-accent-foreground">100% client-side</span>
-              <span>Privacy-first: no data leaves your browser</span>
-            </div>
+            <ClientSideBadge />
           </div>
         </div>
       </section>

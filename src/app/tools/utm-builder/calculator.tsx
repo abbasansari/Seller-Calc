@@ -16,6 +16,7 @@ import {
 } from "@/lib/tools/utm-builder";
 import { isFiniteNumber, isRecord, useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { trackEvent } from "@/lib/analytics";
+import { ClientSideBadge } from "@/components/client-side-badge";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 interface UtmToolState {
@@ -300,10 +301,7 @@ export default function UtmBuilder() {
                 Rules reviewed {DATA_LAST_UPDATED} — 100% client-side.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-[--muted]" style={{ "color": "var(--muted)" }}>
-              <span className="rounded bg-accent px-2 py-0.5 text-accent-foreground">100% client-side</span>
-              <span>No data leaves your browser</span>
-            </div>
+            <ClientSideBadge />
           </div>
         </div>
       </section>
